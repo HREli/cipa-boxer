@@ -28,8 +28,8 @@ async function carregarExtrasCronograma(g) {
     supabaseClient.from("cipa_inspecoes").select("id,data_inspecao,setor").gte("data_inspecao", g.inicio).lte("data_inspecao", g.fim),
     supabaseClient.from("cipa_eleicao_etapas").select("*").eq("gestao_id", g.id).order("ordem"),
     supabaseClient.from("cipa_sipat").select("id,ano,tema,atividades:cipa_sipat_atividades(id,data,hora,titulo,tipo,responsavel,status)").eq("gestao_id", g.id),
-    supabaseClient.from("cipa_dqs").select("id,ordem,acao,data_prevista,data_realizada,responsavel,status,significado").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
-    supabaseClient.from("cipa_vacinacao").select("id,tema,quando_comunicar,data_prevista,data_realizada,responsavel,status").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
+    supabaseClient.from("cipa_dqs").select("id,ordem,acao,data_prevista,data_realizada,responsavel,status,significado,classificacao").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
+    supabaseClient.from("cipa_vacinacao").select("id,tema,quando_comunicar,data_prevista,data_realizada,responsavel,status,classificacao").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
   ]);
   [insp, et, sp, dq, vc].forEach((r) => r.error && console.error(r.error));
   cronoExtras = { inspecoes: insp.data || [], etapas: et.data || [], sipat: sp.data || [], dqs: dq.data || [], vacinacao: vc.data || [] };
@@ -115,10 +115,10 @@ function itensCronograma() {
   );
   // DQS por tema (ficha em dqs.html) e vacinação (comunicações com data)
   cronoExtras.dqs.forEach((d) =>
-    itens.push({ tipo: "DQS", titulo: (d.ordem ? d.ordem + " - " : "") + d.acao, data: d.data_prevista, situ: situPorData(d.status === "Realizado", d.status === "Cancelado", d.data_prevista), resp: d.responsavel || "", obs: d.significado || "", link: "dqs.html", origem: d.status === "Realizado" && d.data_realizada ? "realizado em " + formatarDataBR(d.data_realizada) : d.status === "Adiado" ? "adiado" : "" })
+    itens.push({ tipo: "DQS", classif: d.classificacao || (typeof classifSugerida === "function" ? classifSugerida({ titulo: d.acao, significado: d.significado, categoria: "DQS" }) : ""), titulo: (d.ordem ? d.ordem + " - " : "") + d.acao, data: d.data_prevista, situ: situPorData(d.status === "Realizado", d.status === "Cancelado", d.data_prevista), resp: d.responsavel || "", obs: d.significado || "", link: "dqs.html?dqs=" + d.id, regTab: "cipa_dqs", regId: d.id, origem: d.status === "Realizado" && d.data_realizada ? "realizado em " + formatarDataBR(d.data_realizada) : d.status === "Adiado" ? "adiado" : "" })
   );
   cronoExtras.vacinacao.forEach((v) =>
-    itens.push({ tipo: "Vacinação", titulo: "Vacinação: " + v.tema, classif: "Obrigatória", data: v.data_prevista, situ: situPorData(v.status === "Realizado", v.status === "Cancelado", v.data_prevista), resp: v.responsavel || "", obs: v.quando_comunicar || "", link: "dqs.html", origem: v.status === "Realizado" && v.data_realizada ? "comunicado em " + formatarDataBR(v.data_realizada) : "" })
+    itens.push({ tipo: "Vacinação", titulo: "Vacinação: " + v.tema, classif: v.classificacao || "Obrigatória", data: v.data_prevista, situ: situPorData(v.status === "Realizado", v.status === "Cancelado", v.data_prevista), resp: v.responsavel || "", obs: v.quando_comunicar || "", link: "dqs.html?vac=" + v.id, regTab: "cipa_vacinacao", regId: v.id, origem: v.status === "Realizado" && v.data_realizada ? "comunicado em " + formatarDataBR(v.data_realizada) : "" })
   );
   // eleição: etapas do processo eleitoral
   cronoExtras.etapas
@@ -245,6 +245,8 @@ function renderCronograma() {
       let chk;
       if (i.eventoId && i.situ !== "cancelada")
         chk = `<input type="checkbox" class="chk-crono" data-id="${i.eventoId}" ${i.situ === "realizada" ? "checked" : ""} ${i.situ === "realizada" && !i.marcadaManual ? "disabled" : ""} title="Marque quando a atividade for feita" />`;
+      else if (i.regId && i.situ !== "cancelada" && typeof acesso !== "undefined" && acesso.editor)
+        chk = `<input type="checkbox" class="chk-crono-reg" data-tab="${i.regTab}" data-id="${i.regId}" ${i.situ === "realizada" ? "checked" : ""} title="Marque quando for feito. Os detalhes ficam em DQS e Vacinação (↗)" />`;
       else chk = `<input type="checkbox" class="chk-crono-auto" ${i.situ === "realizada" ? "checked" : ""} disabled title="Atualiza sozinho a partir do registro" />`;
       const acao = i.eventoId ? `<button class="btn-mini btn-editar-ev" data-id="${i.eventoId}" title="Editar">✏️</button>` : i.link ? `<a class="btn-mini" href="${i.link}" title="Abrir">↗</a>` : "";
       return `${cab}<tr class="crono-linha situ-${i.situ}${i.classif === "Obrigatória" ? " crono-obrig" : ""}">
@@ -263,6 +265,7 @@ function renderCronograma() {
     : '<div class="empty-state">Nenhuma atividade com esses filtros.</div>';
   const tab = document.getElementById("crono-tabela");
   tab.querySelectorAll(".chk-crono").forEach((c) => c.addEventListener("change", () => marcarEventoRealizado(c)));
+  tab.querySelectorAll(".chk-crono-reg").forEach((c) => c.addEventListener("change", () => marcarRegistroRealizado(c)));
   tab.querySelectorAll(".btn-editar-ev").forEach((b) => b.addEventListener("click", () => abrirFormEvento(b.dataset.id)));
   if (typeof aplicarLeitura === "function" && !acesso.editor) aplicarLeitura(tab);
 }
@@ -282,6 +285,22 @@ async function marcarEventoRealizado(c) {
   showToast(feito ? "Atividade marcada como realizada." : "Marcação retirada.", "success");
   renderCronograma();
   renderEventos();
+}
+
+// Marca DQS / vacinação como realizado direto no cronograma (os detalhes ficam na ficha, em dqs.html)
+async function marcarRegistroRealizado(c) {
+  const feito = c.checked;
+  const dados = { status: feito ? "Realizado" : "Planejado", data_realizada: feito ? hojeISOLocal() : null };
+  const { error } = await supabaseClient.from(c.dataset.tab).update(dados).eq("id", c.dataset.id);
+  if (error) {
+    c.checked = !feito;
+    return showToast("Não foi possível salvar: " + error.message, "error");
+  }
+  const lista = c.dataset.tab === "cipa_dqs" ? cronoExtras.dqs : cronoExtras.vacinacao;
+  const r = lista.find((x) => x.id === c.dataset.id);
+  if (r) Object.assign(r, dados);
+  showToast(feito ? "Marcado como realizado. Complete o registro em DQS e Vacinação, se quiser." : "Marcação retirada.", "success");
+  renderCronograma();
 }
 
 document.addEventListener("DOMContentLoaded", () => {

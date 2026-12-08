@@ -45,6 +45,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     nomesMembros = (await membrosAtivos(null, null)).map((m) => m.nome);
   } catch (e) {}
   await carregar();
+  // Abre direto a ficha vinda do Cronograma (dqs.html?dqs=ID ou ?vac=ID)
+  const q = new URLSearchParams(location.search);
+  const idDqs = q.get("dqs"), idVac = q.get("vac");
+  if (idDqs || idVac) {
+    const r = idDqs ? listaDqs.find((x) => x.id === idDqs) : listaVac.find((x) => x.id === idVac);
+    if (r) {
+      if (idVac) document.querySelector('.tab-btn[data-tab="vacinacao"]').click();
+      $("filtro-ano").value = String(r.ano);
+      render();
+      idDqs ? abrirDqs(idDqs) : abrirVac(idVac);
+    }
+  }
 });
 
 async function carregar() {
@@ -167,6 +179,11 @@ function blocoAnexos() {
   return `<div class="field field-full"><label>Anexos (lista de presença, fotos, folder, cartaz)</label><div id="anexos-box"></div>
     ${acesso.editor ? '<input type="file" id="anexo-novo" multiple accept="image/*,application/pdf" style="margin-top:6px;" />' : ""}</div>`;
 }
+const CLASSIF_FICHA = ["Obrigatória", "Complementar", "Não se aplica"];
+function campoClassif(id, atual, padrao) {
+  if (!acesso.editor) return `<div class="field"><label>Classificação</label><div class="campo-leitura">${escHtml(atual || padrao)}</div></div>`;
+  return `<div class="field"><label>Classificação</label><select id="${id}"><option value="">Automática (${padrao})</option>${CLASSIF_FICHA.map((c) => `<option value="${c}" ${atual === c ? "selected" : ""}>${c === "Obrigatória" ? "Obrigatória – Lei 15.377/2026" : c}</option>`).join("")}</select></div>`;
+}
 function selectStatus(atual) {
   if (!acesso.editor) return `<div class="field"><label>Situação</label><div class="campo-leitura">${escHtml(atual)}</div></div>`;
   return `<div class="field"><label>Situação</label><select id="f-status">${opcoesLista(STATUS, atual)}</select></div>`;
@@ -188,6 +205,7 @@ function abrirDqs(id) {
         ${campoTexto("f-acao", "Ação (campanha) *", r.acao, { cheio: false })}
         ${campoTexto("f-data", "Quando", r.data_prevista, { tipo: "date", cheio: false })}
         ${campoTexto("f-resp", "Responsável (quem vai conduzir)", r.responsavel, { cheio: false, lista: "lista-membros" })}
+        ${campoClassif("f-class", r.classificacao, "Complementar")}
         ${campoTexto("f-sig", "Significado", r.significado, { longo: true, linhas: 2 })}
         ${campoTexto("f-frase", "Frase da campanha", r.frase, { longo: true, linhas: 2 })}
       </div></div>
@@ -236,6 +254,7 @@ function abrirDqs(id) {
       acao: lerCampo(modal, "f-acao"),
       data_prevista: lerCampo(modal, "f-data"),
       responsavel: lerCampo(modal, "f-resp"),
+      classificacao: lerCampo(modal, "f-class"),
       significado: lerCampo(modal, "f-sig"),
       frase: lerCampo(modal, "f-frase"),
       abertura: lerCampo(modal, "f-ab"),
@@ -279,6 +298,7 @@ function abrirVac(id) {
         ${campoTexto("v-quando", "Quando comunicar", r.quando_comunicar, { cheio: false })}
         ${campoTexto("v-data", "Data prevista (se já houver)", r.data_prevista, { tipo: "date", cheio: false })}
         ${campoTexto("v-resp", "Responsável", r.responsavel, { cheio: false, lista: "lista-membros" })}
+        ${campoClassif("v-class", r.classificacao, "Obrigatória")}
         ${campoTexto("v-publico", "Público / relevância", r.publico, { longo: true, linhas: 2 })}
         ${campoTexto("v-orient", "Orientação de RH", r.orientacao_rh, { longo: true, linhas: 3 })}
         ${campoTexto("v-sit", "Situação do ano (ex.: aguardando campanha)", r.situacao)}
@@ -317,6 +337,7 @@ function abrirVac(id) {
       quando_comunicar: lerCampo(modal, "v-quando"),
       data_prevista: lerCampo(modal, "v-data"),
       responsavel: lerCampo(modal, "v-resp"),
+      classificacao: lerCampo(modal, "v-class"),
       publico: lerCampo(modal, "v-publico"),
       orientacao_rh: lerCampo(modal, "v-orient"),
       situacao: lerCampo(modal, "v-sit"),
