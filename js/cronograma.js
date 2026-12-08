@@ -17,7 +17,7 @@ const TIPOS_CRONO = [
   { tipo: "Outros", icone: "📌" },
 ];
 const ICONE_TIPO = Object.fromEntries(TIPOS_CRONO.map((t) => [t.tipo, t.icone]));
-const ROTULO_SITU = { realizada: "Realizada", prevista: "Prevista", atrasada: "Atrasada", cancelada: "Cancelada" };
+const ROTULO_SITU = { realizada: "Realizada", prevista: "Planejada", atrasada: "Atrasada", cancelada: "Cancelada" };
 let cronoExtras = { inspecoes: [], etapas: [], sipat: [], dqs: [], vacinacao: [] };
 let filtroTipoCrono = "todos";
 
@@ -148,36 +148,7 @@ function renderResumoCrono(itens, res, total) {
   const box = document.getElementById("crono-resumo");
   if (!box) return;
   const p = pct(total);
-  const cor = p === null ? "#9ca3af" : p >= 90 ? "#15803d" : p >= 70 ? "#b45309" : "#b91c1c";
-  const selC = document.getElementById("filtro-crono-classif");
-  const classifAtual = selC ? selC.value : "todas";
-  const pend = (c) => itens.filter((i) => i.classif === c && i.situ !== "cancelada" && i.situ !== "realizada").length;
-  const chip = (cls, ativo, attr, texto) => `<button type="button" class="crono-chip ${cls} ${ativo ? "on" : ""}" ${attr}>${texto}</button>`;
-  box.innerHTML = `<div class="linha1">
-      <div class="grande" style="color:${cor}">${p === null ? "–" : p + "%"}<small>cumprido</small></div>
-      <div class="crono-nums" style="font-size:.85rem;"><span><b>${total.previstas}</b> previstas</span><span class="ok"><b>${total.realizadas}</b> realizadas</span><span class="atr"><b>${total.atrasadas}</b> atrasadas</span><span class="prev"><b>${total.avencer}</b> a vencer</span></div>
-    </div>
-    <div class="chips">
-      ${chip("", filtroTipoCrono === "todos" && classifAtual === "todas", 'data-reset="1"', "Todas")}
-      ${chip("obrig", classifAtual === "Obrigatória", 'data-classif="Obrigatória"', "⚖️ Obrigatórias (" + pend("Obrigatória") + " pendentes)")}
-      ${chip("", classifAtual === "Complementar", 'data-classif="Complementar"', "💡 Complementares (" + pend("Complementar") + ")")}
-      ${TIPOS_CRONO.filter((t) => res[t.tipo]).map((t) => chip("", filtroTipoCrono === t.tipo, 'data-tipo="' + escHtml(t.tipo) + '"', t.icone + " " + escHtml(t.tipo) + " (" + res[t.tipo].previstas + ")")).join("")}
-    </div>`;
-  const selT = document.getElementById("filtro-crono-tipo");
-  box.querySelectorAll(".crono-chip").forEach((b) =>
-    b.addEventListener("click", () => {
-      if (b.dataset.reset) {
-        filtroTipoCrono = "todos";
-        if (selC) selC.value = "todas";
-      } else if (b.dataset.classif) {
-        if (selC) selC.value = selC.value === b.dataset.classif ? "todas" : b.dataset.classif;
-      } else if (b.dataset.tipo) {
-        filtroTipoCrono = filtroTipoCrono === b.dataset.tipo ? "todos" : b.dataset.tipo;
-      }
-      if (selT) selT.value = filtroTipoCrono;
-      renderCronograma();
-    })
-  );
+  box.innerHTML = `<b>${p === null ? "–" : p + "%"}</b> cumprido · <b>${total.previstas}</b> no total · <span style="color:#15803d;"><b>${total.realizadas}</b> realizadas</span> · <span style="color:#b91c1c;"><b>${total.atrasadas}</b> atrasadas</span> · <span style="color:#1d4ed8;"><b>${total.avencer}</b> planejadas</span>`;
 }
 
 function renderCronograma() {
@@ -233,37 +204,51 @@ function renderCronograma() {
       (!busca || normalizarNome(i.titulo + " " + i.resp + " " + i.obs).includes(busca))
   );
   const hojeM = hojeISOLocal().slice(0, 7);
+  const qtdMes = {};
+  lista.forEach((i) => (qtdMes[i.data.slice(0, 7)] = (qtdMes[i.data.slice(0, 7)] || 0) + 1));
   let mesAnt = null;
   const linhas = lista
     .map((i) => {
-      let cab = "";
-      if (i.data.slice(0, 7) !== mesAnt) {
-        mesAnt = i.data.slice(0, 7);
-        cab = `<tr class="crono-mes ${mesAnt === hojeM ? "atual" : ""}"><td colspan="7">${nomeMesAno(mesAnt + "-01")}${mesAnt === hojeM ? " · mês atual" : ""}</td></tr>`;
+      const m = i.data.slice(0, 7);
+      let celMes = "";
+      if (m !== mesAnt) {
+        mesAnt = m;
+        celMes = `<td class="crono-mescel ${m === hojeM ? "atual" : ""}" rowspan="${qtdMes[m]}"><b>${nomeMesAno(m + "-01")}</b>${m === hojeM ? '<div class="small">mês atual</div>' : ""}</td>`;
       }
       const quando = i.fim && i.fim !== i.data ? `${formatarDataBR(i.data)} a ${formatarDataBR(i.fim)}` : formatarDataBR(i.data);
       let chk;
       if (i.eventoId && i.situ !== "cancelada")
-        chk = `<input type="checkbox" class="chk-crono" data-id="${i.eventoId}" ${i.situ === "realizada" ? "checked" : ""} ${i.situ === "realizada" && !i.marcadaManual ? "disabled" : ""} title="Marque quando a atividade for feita" />`;
+        chk = `<input type="checkbox" class="chk-crono" data-id="${i.eventoId}" ${i.situ === "realizada" ? "checked" : ""} ${i.situ === "realizada" && !i.marcadaManual ? "disabled" : ""} />`;
       else if (i.regId && i.situ !== "cancelada" && typeof acesso !== "undefined" && acesso.editor)
-        chk = `<input type="checkbox" class="chk-crono-reg" data-tab="${i.regTab}" data-id="${i.regId}" ${i.situ === "realizada" ? "checked" : ""} title="Marque quando for feito. Os detalhes ficam em DQS e Vacinação (↗)" />`;
-      else chk = `<input type="checkbox" class="chk-crono-auto" ${i.situ === "realizada" ? "checked" : ""} disabled title="Atualiza sozinho a partir do registro" />`;
-      const acao = i.eventoId ? `<button class="btn-mini btn-editar-ev" data-id="${i.eventoId}" title="Editar">✏️</button>` : i.link ? `<a class="btn-mini" href="${i.link}" title="Abrir">↗</a>` : "";
-      return `${cab}<tr class="crono-linha situ-${i.situ}${i.classif === "Obrigatória" ? " crono-obrig" : ""}">
-        <td style="white-space:nowrap;"><b>${quando}</b><div class="small text-muted">${DIAS_SEMANA[dataDeISO(i.data).getDay()]}</div></td>
-        <td><span class="badge crono-tipo">${ICONE_TIPO[i.tipo] || "📌"} ${escHtml(i.tipo)}</span></td>
-        <td>${escHtml(i.titulo)} ${i.classif && typeof seloClassif === "function" ? seloClassif(i.classif) : ""}${i.origem ? `<div class="small text-muted">${escHtml(i.origem)}</div>` : ""}${i.obs ? `<div class="small text-muted">${escHtml(i.obs)}</div>` : ""}</td>
-        <td class="small">${escHtml(i.resp || "-")}</td>
-        <td><span class="badge st-badge-${i.situ === "cancelada" ? "cinza" : i.situ}">${ROTULO_SITU[i.situ]}</span></td>
-        <td class="col-centro">${chk}</td>
-        <td style="white-space:nowrap;">${acao}</td>
+        chk = `<input type="checkbox" class="chk-crono-reg" data-tab="${i.regTab}" data-id="${i.regId}" ${i.situ === "realizada" ? "checked" : ""} />`;
+      else chk = `<input type="checkbox" class="chk-crono-auto" ${i.situ === "realizada" ? "checked" : ""} disabled />`;
+      const acao = i.eventoId ? `<button class="btn btn-outline btn-editar-ev" data-id="${i.eventoId}">✏️ Editar</button>` : i.link ? `<a class="btn btn-outline" href="${i.link}">↗ Abrir ficha</a>` : "";
+      const obrig = i.classif === "Obrigatória";
+      return `<tr class="crono-linha situ-${i.situ}${obrig ? " crono-obrig" : ""}">
+        ${celMes}
+        <td class="crono-acaocel">
+          <div class="crono-resumo-linha"><span class="badge crono-tipo">${ICONE_TIPO[i.tipo] || "📌"} ${escHtml(i.tipo)}</span><span class="crono-tit">${escHtml(i.titulo)}</span><span class="crono-seta">▾</span></div>
+          <div class="crono-det">
+            <div class="crono-det-grid">
+              <div><span class="rot">Data</span><b>${quando}</b> <span class="small text-muted">${DIAS_SEMANA[dataDeISO(i.data).getDay()]}</span></div>
+              <div><span class="rot">Responsável</span>${escHtml(i.resp || "a definir")}</div>
+              <div><span class="rot">Classificação</span>${i.classif && typeof seloClassif === "function" ? seloClassif(i.classif) || escHtml(i.classif) : "-"}</div>
+              ${i.origem ? `<div><span class="rot">Registro</span>${escHtml(i.origem)}</div>` : ""}
+            </div>
+            ${i.obs ? `<div class="crono-det-obs">${escHtml(i.obs)}</div>` : ""}
+            <div class="crono-det-acoes"><label class="check-line" style="margin:0;">${chk} Realizada</label>${acao}</div>
+          </div>
+        </td>
+        <td class="crono-stcel"><span class="badge st-badge-${i.situ === "cancelada" ? "cinza" : i.situ}">${ROTULO_SITU[i.situ]}</span></td>
       </tr>`;
     })
     .join("");
   document.getElementById("crono-tabela").innerHTML = lista.length
-    ? `<div class="table-wrap"><table class="crono-tab"><thead><tr><th>Data</th><th>Tipo</th><th>Atividade</th><th>Responsável</th><th>Situação</th><th class="col-centro">Realizada</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>`
+    ? `<div class="table-wrap"><table class="crono-tab crono-tab2"><thead><tr><th style="width:150px;">Mês</th><th>Ação <span class="small text-muted" style="font-weight:400;">(clique para ver os detalhes)</span></th><th style="width:130px;">Status</th></tr></thead><tbody>${linhas}</tbody></table></div>`
     : '<div class="empty-state">Nenhuma atividade com esses filtros.</div>';
   const tab = document.getElementById("crono-tabela");
+  tab.querySelectorAll(".crono-resumo-linha").forEach((r) => r.addEventListener("click", () => r.closest("tr").classList.toggle("aberto")));
+  tab.querySelectorAll(".crono-det").forEach((d) => d.addEventListener("click", (e) => e.stopPropagation()));
   tab.querySelectorAll(".chk-crono").forEach((c) => c.addEventListener("change", () => marcarEventoRealizado(c)));
   tab.querySelectorAll(".chk-crono-reg").forEach((c) => c.addEventListener("change", () => marcarRegistroRealizado(c)));
   tab.querySelectorAll(".btn-editar-ev").forEach((b) => b.addEventListener("click", () => abrirFormEvento(b.dataset.id)));
