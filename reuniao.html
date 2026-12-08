@@ -26,6 +26,9 @@
   .lista-nomes { display: flex; flex-wrap: wrap; gap: 6px; }
   .nome-chip { font-size: .76rem; background: #f4f5f7; border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; }
   .nome-chip.ausente { background: #fff1f1; border-color: #f3b4b4; color: var(--danger); }
+  .pauta-bloco { margin-bottom: 8px; }
+  .pauta-sug { margin: 0 0 8px 30px; padding: 10px 12px; background: #fffbea; border: 1px solid #f1e3a0; border-radius: var(--radius-sm); }
+  .pauta-item .btn-plano-pauta { white-space: nowrap; }
   @media (max-width: 900px) { .acao-linha { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 560px) { .acao-linha { grid-template-columns: 1fr; } }
 </style>
@@ -91,7 +94,7 @@
     </div>
 
     <div class="panel">
-      <h3>2 · Pauta</h3>
+      <h3>2 · Pauta e plano de ação</h3>
       <div class="card-plano" id="card-plano">
         <label class="check-line" style="margin:0;"><input type="checkbox" id="ata-revisao-plano" checked /> <b>Revisão do Plano de Ação</b> (ações abertas com prazo até a data da reunião)</label>
         <div id="plano-resumo" class="small" style="margin-top:6px;"></div>
@@ -99,29 +102,26 @@
       <p class="text-muted small" style="margin-top:0;">Acrescente os demais assuntos da reunião (leitura da ATA anterior, relatos de inspeção, acidentes e incidentes, campanhas, DQS, SIPAT, etc.).</p>
       <div id="pauta-lista"></div>
       <button type="button" id="btn-novo-item-pauta" class="btn btn-outline mt-16">+ Novo item de pauta</button>
-    </div>
 
-    <div class="panel">
-      <h3>3 · Discussão e deliberações</h3>
-      <div class="field field-full">
-        <textarea id="ata-deliberacoes" rows="7" placeholder="Registre o que foi discutido e decidido em cada item da pauta..."></textarea>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="row justify-between mb-16">
-        <h3 style="margin:0;">4 · Ações decididas</h3>
+      <div class="row justify-between mt-16" style="border-top:1px dashed var(--border);padding-top:14px;">
+        <h4 style="margin:0;">Plano de ação desta reunião</h4>
         <button type="button" id="btn-nova-acao" class="btn btn-outline">+ Ação</button>
       </div>
-      <p class="text-muted small" style="margin-top:-8px;">Cada ação vai sozinha para o <a href="plano-acao.html" style="color:var(--brand-red);font-weight:700;">Plano de Ação</a>, com origem "Reunião".</p>
+      <p class="text-muted small" style="margin-top:4px;">Use "⚡ Gerar plano de ação" em cada assunto acima, ou inclua uma ação manual. Cada ação vai sozinha para o <a href="plano-acao.html" style="color:var(--brand-red);font-weight:700;">Plano de Ação</a>, com origem "Reunião". Defina responsável e prazo.</p>
       <div id="acoes-lista"></div>
       <div id="acoes-vazio" class="empty-state small" style="padding:16px;">Nenhuma ação registrada nesta reunião.</div>
     </div>
 
     <div class="panel">
-      <h3>5 · Encerramento</h3>
+      <h3>3 · Comentários e registros adicionais</h3>
       <div class="field field-full">
-        <label>Observações finais (opcional)</label>
+        <textarea id="ata-deliberacoes" rows="4" placeholder="Opcional: observações, informes, contexto ou qualquer registro que não caiba na pauta ou no plano de ação..."></textarea>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:-6px;">
+      <div class="field field-full" id="campo-encerramento" style="display:none;">
+        <label>Encerramento (registro de ATA anterior)</label>
         <textarea id="ata-encerramento" rows="3" placeholder="Informes, avisos, data da próxima reunião..."></textarea>
       </div>
       <details id="previa-ata" class="mt-16">
@@ -132,7 +132,7 @@
 
     <div class="panel">
       <div class="row justify-between mb-16">
-        <h3 style="margin:0;">6 · Lista de presença</h3>
+        <h3 style="margin:0;">4 · Lista de presença</h3>
         <span class="small" id="presenca-resumo"></span>
       </div>
       <p class="text-muted small" style="margin-top:-8px;">Todos começam como <b>presentes</b>. Desmarque só quem faltou e, se quiser, informe o motivo. Só os presentes entram na lista de assinaturas da ATA.</p>
@@ -172,6 +172,6 @@
 <script src="js/supabaseClient.js?v=2026110201"></script>
 <script src="js/cipa-comum.js?v=2026110201"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/reuniao.js?v=2026112401"></script>
+<script src="js/reuniao.js?v=2026120802"></script>
 </body>
 </html>

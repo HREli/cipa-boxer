@@ -159,6 +159,7 @@ function refletirNoFormulario(primeira) {
   id("ata-revisao-plano").checked = !!E.revisaoPlano;
   id("ata-deliberacoes").value = E.deliberacoes || "";
   id("ata-encerramento").value = E.encerramento || "";
+  id("campo-encerramento").style.display = E.encerramento ? "" : "none";
   const sel = document.getElementById("filtro-gestao");
   if (sel && E.gestaoId) sel.value = E.gestaoId;
   renderPauta();
@@ -170,21 +171,92 @@ function refletirNoFormulario(primeira) {
 }
 
 // ---------------- Pauta ----------------
+// ---- Sugestão de plano de ação (regras, sem IA): sempre começa com verbo no infinitivo ----
+const VERBOS_INICIO = ["fazer","alinhar","sinalizar","verificar","providenciar","realizar","organizar","inspecionar","formalizar","avaliar","comunicar","solicitar","corrigir","instalar","adquirir","treinar","orientar","revisar","definir","agendar","investigar","divulgar","reforçar","manter","implantar","elaborar","cobrar","reparar","substituir","negociar","acompanhar","contratar","atualizar","providenciar","conscientizar","limpar","regularizar","documentar","encaminhar","enviar","cadastrar","apresentar","discutir","analisar","buscar","criar","propor","reunir","marcar","emitir","distribuir","proibir","isolar","demarcar","instruir","padronizar","verificar"];
+const REGRAS_PLANO = [
+  { re: /(sinaliz|placa|faixa|demarca|piso|rota de fuga)/i, verbo: "Sinalizar", tema: "Condições do ambiente" },
+  { re: /(treinamento|capacita|dds|dqs|palestra|conscientiza|sipat|campanha|orienta|integração|integracao)/i, verbo: "Realizar", tema: "Treinamento e conscientização" },
+  { re: /(extintor|incêndio|incendio|brigada|hidrante|emergência|emergencia|evacua|simulado|alarme)/i, verbo: "Verificar", tema: "Emergência e incêndio" },
+  { re: /(epi\b|epis\b|luva|óculos|oculos|capacete|protetor|bota|máscara|mascara|avental|epc)/i, verbo: "Providenciar", tema: "EPI e EPC" },
+  { re: /(ergonom|postura|assento|cadeira|bancada|estresse|assédio|assedio|psicossocial|saúde mental|saude mental)/i, verbo: "Avaliar", tema: "Riscos ergonômicos e psicossociais" },
+  { re: /(máquina|maquina|equipamento|manutenção|manutencao|esmerilhadeira|serra|prensa|solda|guilhotina|dobradeira|ponte rolante|empilhadeira|nr-?12)/i, verbo: "Inspecionar", tema: "Máquinas e equipamentos" },
+  { re: /(inspeção|inspecao|vistoria|checklist|ronda)/i, verbo: "Realizar", tema: "Condições do ambiente" },
+  { re: /(acidente|incidente|quase|cat\b|investiga)/i, verbo: "Investigar", tema: "Condições do ambiente" },
+  { re: /(vazamento|goteira|piso|iluminação|iluminacao|ruído|ruido|calor|poeira|fumaça|fumaca|limpeza|organização|organizacao|5s|ventila|banheiro|vestiário|vestiario|refeitório|refeitorio)/i, verbo: "Corrigir", tema: "Condições do ambiente" },
+  { re: /(ata|documento|registro|prazo|norma|lei|pcmso|pgr|laudo|exame|aso|eleição|eleicao|calendário|calendario|cronograma)/i, verbo: "Formalizar", tema: "Outros" },
+  { re: /(comunic|aviso|informar|divulg|cartaz|e-?mail|mural)/i, verbo: "Comunicar", tema: "Treinamento e conscientização" },
+  { re: /(alinhar|alinhamento|diretoria|gestor|gerência|gerencia|setor|rh|reunião|reuniao)/i, verbo: "Alinhar", tema: "Outros" },
+];
+function sugerirPlanoDeAcao(texto) {
+  const t = String(texto || "").replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  const primeira = t.split(" ")[0].toLowerCase().replace(/[^a-zà-ú]/gi, "");
+  const jaVerbo = VERBOS_INICIO.includes(primeira) || (/^[a-zà-ú]{4,}(ar|er|ir)$/.test(primeira) && !/^(mulher|colher|lugar|calendar|colaborar|taxar|sugestar|poder|dever|prazer|dizer|refeitorio|lazer|motor)$/.test(primeira));
+  let regra = REGRAS_PLANO.find((r) => r.re.test(t));
+  const tema = regra ? regra.tema : "Outros";
+  let desc;
+  if (jaVerbo) {
+    desc = t.charAt(0).toUpperCase() + t.slice(1);
+  } else {
+    const verbo = regra ? regra.verbo : "Alinhar";
+    const resto = t.charAt(0).toLowerCase() + t.slice(1);
+    const modelos = { Sinalizar: "Sinalizar: ", Providenciar: "Providenciar solução para: ", Realizar: "Realizar ação sobre: ", Verificar: "Verificar: ", Avaliar: "Avaliar: ", Inspecionar: "Inspecionar: ", Corrigir: "Corrigir: ", Formalizar: "Formalizar: ", Comunicar: "Comunicar os envolvidos sobre: ", Investigar: "Investigar: ", Alinhar: "Alinhar com os envolvidos: " };
+    const conj = modelos[verbo] || verbo + ": ";
+    desc = `${conj}${resto}`;
+  }
+  desc = desc.replace(/[.\s]+$/, "") + ".";
+  return { descricao: desc, tema };
+}
+
 function renderPauta(focarUltimo) {
   const box = document.getElementById("pauta-lista");
   if (!E.pauta.length) E.pauta = [""];
   box.innerHTML = E.pauta
     .map(
-      (t, i) => `<div class="pauta-item"><span class="small text-muted" style="min-width:22px;">${i + 1}.</span>
+      (t, i) => `<div class="pauta-bloco"><div class="pauta-item"><span class="small text-muted" style="min-width:22px;">${i + 1}.</span>
         <input type="text" data-i="${i}" value="${escHtml(t)}" placeholder="Assunto da pauta" />
-        <button type="button" class="btn btn-secondary btn-rm-pauta" data-i="${i}" title="Remover item">✕</button></div>`
+        <button type="button" class="btn btn-secondary btn-plano-pauta" data-i="${i}" title="Sugerir um plano de ação a partir deste assunto">⚡ Gerar plano de ação</button>
+        <button type="button" class="btn btn-secondary btn-rm-pauta" data-i="${i}" title="Remover item">✕</button></div>
+        <div class="pauta-sug" data-i="${i}" style="display:none;"></div></div>`
     )
     .join("");
-  box.querySelectorAll("input").forEach((inp) =>
+  box.querySelectorAll(".pauta-item input").forEach((inp) =>
     inp.addEventListener("input", () => {
       E.pauta[Number(inp.dataset.i)] = inp.value;
       atualizarPrevia();
       agendarRascunho();
+    })
+  );
+  box.querySelectorAll(".btn-plano-pauta").forEach((b) =>
+    b.addEventListener("click", () => {
+      const i = Number(b.dataset.i);
+      const sug = sugerirPlanoDeAcao(E.pauta[i]);
+      const area = box.querySelector(`.pauta-sug[data-i="${i}"]`);
+      if (!sug) {
+        area.style.display = "block";
+        area.innerHTML = `<div class="small text-muted">Escreva o assunto da pauta primeiro.</div>`;
+        return;
+      }
+      area.style.display = "block";
+      area.innerHTML = `<div class="small" style="font-weight:600;margin-bottom:4px;">Plano de ação sugerido (edite se quiser):</div>
+        <textarea rows="2" style="width:100%;" class="sug-desc">${escHtml(sug.descricao)}</textarea>
+        <div class="small text-muted" style="margin:4px 0;">Tema: ${escHtml(sug.tema)} · Responsável e prazo você define depois, na lista de ações.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary sug-ok">✔ Adicionar ao plano de ação</button>
+          <button type="button" class="btn btn-secondary sug-no">Descartar</button></div>`;
+      area.querySelector(".sug-no").addEventListener("click", () => {
+        area.style.display = "none";
+        area.innerHTML = "";
+      });
+      area.querySelector(".sug-ok").addEventListener("click", () => {
+        const d = area.querySelector(".sug-desc").value.trim();
+        if (!d) return;
+        E.acoes.push({ id: null, descricao: d, responsavel: "", prazo: "", tema: sug.tema, prioridade: "Média" });
+        renderAcoes(false);
+        atualizarPrevia();
+        agendarRascunho();
+        area.innerHTML = `<div class="small" style="color:var(--success,#1a7f37);">✔ Adicionado ao plano de ação desta reunião (veja em "Ações"). Defina responsável e prazo.</div>`;
+      });
     })
   );
   box.querySelectorAll(".btn-rm-pauta").forEach((b) =>
@@ -196,7 +268,7 @@ function renderPauta(focarUltimo) {
     })
   );
   if (focarUltimo) {
-    const ins = box.querySelectorAll("input");
+    const ins = box.querySelectorAll(".pauta-item input");
     if (ins.length) ins[ins.length - 1].focus();
   }
 }
@@ -478,7 +550,7 @@ function textoAta(p) {
     L.push("", "REVISÃO DO PLANO DE AÇÃO");
     L.push(...p.retorno.map((x, i) => `${i + 1}. ${x}`));
   }
-  L.push("", "DISCUSSÃO E DELIBERAÇÕES", p.deliberacoes || "- Sem registro");
+  if (p.deliberacoes) L.push("", "COMENTÁRIOS E REGISTROS ADICIONAIS", p.deliberacoes);
   if (p.acoes.length) {
     L.push("", "AÇÕES DEFINIDAS");
     L.push(...p.acoes.map((x, i) => `${i + 1}. ${x}`));
@@ -995,9 +1067,11 @@ async function gerarPdfAta(ataId, btn) {
       });
       y = doc.lastAutoTable.finalY + 6;
     }
-    titulo("DISCUSSÃO E DELIBERAÇÕES");
-    paragrafo(partes.deliberacoes || "Sem registro.");
-    y += 3;
+    if (partes.deliberacoes) {
+      titulo("COMENTÁRIOS E REGISTROS ADICIONAIS");
+      paragrafo(partes.deliberacoes);
+      y += 3;
+    }
 
     if (partes.acoes.length) {
       titulo("AÇÕES DEFINIDAS");
