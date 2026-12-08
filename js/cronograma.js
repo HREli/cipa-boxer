@@ -8,6 +8,7 @@ const TIPOS_CRONO = [
   { tipo: "Reunião ordinária", icone: "📅" },
   { tipo: "Reunião extraordinária", icone: "⚡" },
   { tipo: "DQS", icone: "💬" },
+  { tipo: "Vacinação", icone: "💉" },
   { tipo: "Inspeção", icone: "🔎" },
   { tipo: "Treinamento", icone: "🎓" },
   { tipo: "SIPAT", icone: "🦺" },
@@ -17,19 +18,21 @@ const TIPOS_CRONO = [
 ];
 const ICONE_TIPO = Object.fromEntries(TIPOS_CRONO.map((t) => [t.tipo, t.icone]));
 const ROTULO_SITU = { realizada: "Realizada", prevista: "Prevista", atrasada: "Atrasada", cancelada: "Cancelada" };
-let cronoExtras = { inspecoes: [], etapas: [], sipat: [] };
+let cronoExtras = { inspecoes: [], etapas: [], sipat: [], dqs: [], vacinacao: [] };
 let filtroTipoCrono = "todos";
 
 async function carregarExtrasCronograma(g) {
-  cronoExtras = { inspecoes: [], etapas: [], sipat: [] };
+  cronoExtras = { inspecoes: [], etapas: [], sipat: [], dqs: [], vacinacao: [] };
   if (!g) return;
-  const [insp, et, sp] = await Promise.all([
+  const [insp, et, sp, dq, vc] = await Promise.all([
     supabaseClient.from("cipa_inspecoes").select("id,data_inspecao,setor").gte("data_inspecao", g.inicio).lte("data_inspecao", g.fim),
     supabaseClient.from("cipa_eleicao_etapas").select("*").eq("gestao_id", g.id).order("ordem"),
     supabaseClient.from("cipa_sipat").select("id,ano,tema,atividades:cipa_sipat_atividades(id,data,hora,titulo,tipo,responsavel,status)").eq("gestao_id", g.id),
+    supabaseClient.from("cipa_dqs").select("id,ordem,acao,data_prevista,data_realizada,responsavel,status,significado").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
+    supabaseClient.from("cipa_vacinacao").select("id,tema,quando_comunicar,data_prevista,data_realizada,responsavel,status").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
   ]);
-  [insp, et, sp].forEach((r) => r.error && console.error(r.error));
-  cronoExtras = { inspecoes: insp.data || [], etapas: et.data || [], sipat: sp.data || [] };
+  [insp, et, sp, dq, vc].forEach((r) => r.error && console.error(r.error));
+  cronoExtras = { inspecoes: insp.data || [], etapas: et.data || [], sipat: sp.data || [], dqs: dq.data || [], vacinacao: vc.data || [] };
 }
 
 function situPorData(feita, cancelada, data) {
@@ -110,6 +113,13 @@ function itensCronograma() {
       itens.push({ tipo: "SIPAT", titulo: `${a.titulo}${s.ano ? ` (SIPAT ${s.ano})` : ""}`, data: a.data, situ: situPorData(a.status === "Realizada", a.status === "Cancelada", a.data), resp: a.responsavel || "", obs: a.tipo || "", link: "sipat.html", origem: "programação da SIPAT" })
     )
   );
+  // DQS por tema (ficha em dqs.html) e vacinação (comunicações com data)
+  cronoExtras.dqs.forEach((d) =>
+    itens.push({ tipo: "DQS", titulo: (d.ordem ? d.ordem + " - " : "") + d.acao, data: d.data_prevista, situ: situPorData(d.status === "Realizado", d.status === "Cancelado", d.data_prevista), resp: d.responsavel || "", obs: d.significado || "", link: "dqs.html", origem: d.status === "Realizado" && d.data_realizada ? "realizado em " + formatarDataBR(d.data_realizada) : d.status === "Adiado" ? "adiado" : "" })
+  );
+  cronoExtras.vacinacao.forEach((v) =>
+    itens.push({ tipo: "Vacinação", titulo: "Vacinação: " + v.tema, classif: "Obrigatória", data: v.data_prevista, situ: situPorData(v.status === "Realizado", v.status === "Cancelado", v.data_prevista), resp: v.responsavel || "", obs: v.quando_comunicar || "", link: "dqs.html", origem: v.status === "Realizado" && v.data_realizada ? "comunicado em " + formatarDataBR(v.data_realizada) : "" })
+  );
   // eleição: etapas do processo eleitoral
   cronoExtras.etapas
     .filter((e) => e.data_prevista || e.data_realizada)
@@ -133,6 +143,43 @@ function resumoPorTipo(itens) {
 }
 const pct = (x) => (x.realizadas + x.atrasadas ? Math.round((x.realizadas / (x.realizadas + x.atrasadas)) * 100) : null);
 
+// Faixa compacta no topo: % geral, números e atalhos (filtros) numa linha só
+function renderResumoCrono(itens, res, total) {
+  const box = document.getElementById("crono-resumo");
+  if (!box) return;
+  const p = pct(total);
+  const cor = p === null ? "#9ca3af" : p >= 90 ? "#15803d" : p >= 70 ? "#b45309" : "#b91c1c";
+  const selC = document.getElementById("filtro-crono-classif");
+  const classifAtual = selC ? selC.value : "todas";
+  const pend = (c) => itens.filter((i) => i.classif === c && i.situ !== "cancelada" && i.situ !== "realizada").length;
+  const chip = (cls, ativo, attr, texto) => `<button type="button" class="crono-chip ${cls} ${ativo ? "on" : ""}" ${attr}>${texto}</button>`;
+  box.innerHTML = `<div class="linha1">
+      <div class="grande" style="color:${cor}">${p === null ? "–" : p + "%"}<small>cumprido</small></div>
+      <div class="crono-nums" style="font-size:.85rem;"><span><b>${total.previstas}</b> previstas</span><span class="ok"><b>${total.realizadas}</b> realizadas</span><span class="atr"><b>${total.atrasadas}</b> atrasadas</span><span class="prev"><b>${total.avencer}</b> a vencer</span></div>
+    </div>
+    <div class="chips">
+      ${chip("", filtroTipoCrono === "todos" && classifAtual === "todas", 'data-reset="1"', "Todas")}
+      ${chip("obrig", classifAtual === "Obrigatória", 'data-classif="Obrigatória"', "⚖️ Obrigatórias (" + pend("Obrigatória") + " pendentes)")}
+      ${chip("", classifAtual === "Complementar", 'data-classif="Complementar"', "💡 Complementares (" + pend("Complementar") + ")")}
+      ${TIPOS_CRONO.filter((t) => res[t.tipo]).map((t) => chip("", filtroTipoCrono === t.tipo, 'data-tipo="' + escHtml(t.tipo) + '"', t.icone + " " + escHtml(t.tipo) + " (" + res[t.tipo].previstas + ")")).join("")}
+    </div>`;
+  const selT = document.getElementById("filtro-crono-tipo");
+  box.querySelectorAll(".crono-chip").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (b.dataset.reset) {
+        filtroTipoCrono = "todos";
+        if (selC) selC.value = "todas";
+      } else if (b.dataset.classif) {
+        if (selC) selC.value = selC.value === b.dataset.classif ? "todas" : b.dataset.classif;
+      } else if (b.dataset.tipo) {
+        filtroTipoCrono = filtroTipoCrono === b.dataset.tipo ? "todos" : b.dataset.tipo;
+      }
+      if (selT) selT.value = filtroTipoCrono;
+      renderCronograma();
+    })
+  );
+}
+
 function renderCronograma() {
   const box = document.getElementById("crono-painel");
   if (!box) return;
@@ -145,6 +192,7 @@ function renderCronograma() {
   const itens = itensCronograma();
   const res = resumoPorTipo(itens);
   const total = Object.values(res).reduce((t, x) => ({ previstas: t.previstas + x.previstas, realizadas: t.realizadas + x.realizadas, atrasadas: t.atrasadas + x.atrasadas, avencer: t.avencer + x.avencer }), { previstas: 0, realizadas: 0, atrasadas: 0, avencer: 0 });
+  renderResumoCrono(itens, res, total);
   const cartao = (chave, nome, icone, x) => {
     const p = pct(x);
     const cor = p === null ? "#9ca3af" : p >= 90 ? "#15803d" : p >= 70 ? "#b45309" : "#b91c1c";
@@ -199,7 +247,7 @@ function renderCronograma() {
         chk = `<input type="checkbox" class="chk-crono" data-id="${i.eventoId}" ${i.situ === "realizada" ? "checked" : ""} ${i.situ === "realizada" && !i.marcadaManual ? "disabled" : ""} title="Marque quando a atividade for feita" />`;
       else chk = `<input type="checkbox" class="chk-crono-auto" ${i.situ === "realizada" ? "checked" : ""} disabled title="Atualiza sozinho a partir do registro" />`;
       const acao = i.eventoId ? `<button class="btn-mini btn-editar-ev" data-id="${i.eventoId}" title="Editar">✏️</button>` : i.link ? `<a class="btn-mini" href="${i.link}" title="Abrir">↗</a>` : "";
-      return `${cab}<tr class="crono-linha situ-${i.situ}">
+      return `${cab}<tr class="crono-linha situ-${i.situ}${i.classif === "Obrigatória" ? " crono-obrig" : ""}">
         <td style="white-space:nowrap;"><b>${quando}</b><div class="small text-muted">${DIAS_SEMANA[dataDeISO(i.data).getDay()]}</div></td>
         <td><span class="badge crono-tipo">${ICONE_TIPO[i.tipo] || "📌"} ${escHtml(i.tipo)}</span></td>
         <td>${escHtml(i.titulo)} ${i.classif && typeof seloClassif === "function" ? seloClassif(i.classif) : ""}${i.origem ? `<div class="small text-muted">${escHtml(i.origem)}</div>` : ""}${i.obs ? `<div class="small text-muted">${escHtml(i.obs)}</div>` : ""}</td>

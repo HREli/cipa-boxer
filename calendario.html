@@ -16,6 +16,18 @@
   .cat-treinamento { background:#fef3c7; color:#92400e; } .cat-inspecao { background:#e0f2fe; color:#075985; }
   .cat-campanha { background:#ffedd5; color:#9a3412; } .cat-outros { background:#eceef1; color:#4b5563; }
   .evento-passado td { opacity:.55; }
+  .crono-resumo { background:#fff; border-radius:14px; padding:14px 16px; box-shadow:0 2px 10px rgba(0,0,0,.06); margin-bottom:10px; }
+  .crono-resumo .linha1 { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:10px; }
+  .crono-resumo .grande { font-size:1.8rem; font-weight:800; line-height:1; }
+  .crono-resumo .grande small { display:block; font-size:.66rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; }
+  .crono-resumo .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .crono-chip { border:1px solid var(--border); background:#f8fafc; border-radius:999px; padding:5px 12px; font:inherit; font-size:.8rem; cursor:pointer; color:var(--grafite); }
+  .crono-chip:hover { background:#eef2f7; }
+  .crono-chip.on { background:var(--grafite); color:#fff; border-color:var(--grafite); }
+  .crono-chip.obrig { border-color:var(--brand-red); color:var(--brand-red); font-weight:700; }
+  .crono-chip.obrig.on { background:var(--brand-red); color:#fff; }
+  .crono-detalhes { margin-bottom:6px; }
+  .crono-detalhes > summary { cursor:pointer; font-size:.82rem; font-weight:600; color:var(--text-muted); padding:4px 2px; }
   .crono-painel { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
   .crono-card { text-align:left; background:#fff; border:2px solid transparent; border-radius:14px; padding:14px 16px; box-shadow:0 2px 10px rgba(0,0,0,.06); cursor:pointer; font:inherit; }
   .crono-card:hover { transform:translateY(-1px); }
@@ -36,6 +48,9 @@
   .chk-crono, .chk-crono-auto { width:18px; height:18px; accent-color:#16a34a; }
   .meses-cipa { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:14px; }
   .mes-card .extra-ata { margin-top:8px; font-size:.78rem; color:var(--text-muted); }
+  .crono-linha.crono-obrig td { background:#fff1f1; }
+  .crono-linha.crono-obrig td:first-child { border-left:5px solid var(--brand-red); }
+  .crono-linha.crono-obrig .crono-tipo { background:var(--brand-red); color:#fff; }
   .classif-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
   @media (max-width:860px){ .classif-grid { grid-template-columns:1fr; } }
   .classif-box { background:#fff; border-radius:14px; padding:16px 18px; box-shadow:0 2px 10px rgba(0,0,0,.06); border-top:4px solid #64748b; }
@@ -109,10 +124,13 @@
 
   <!-- ABA CRONOGRAMA GERAL -->
   <section id="tab-cronograma" class="tab-content">
-    <p class="text-muted small" style="margin-top:0;">Todas as responsabilidades da CIPA num só lugar. Cada cartão mostra um tipo de atividade: <b>previstas</b>, <b>realizadas</b>, <b>atrasadas</b> e o <b>% cumprido</b> (realizadas sobre as que já venceram). Clique num cartão para ver só aquele tipo.</p>
-    <div id="crono-classif" class="classif-grid"></div>
-    <div id="crono-painel" class="crono-painel"></div>
-    <div class="panel mt-16">
+    <div id="crono-resumo" class="crono-resumo"></div>
+    <details class="crono-detalhes">
+      <summary>📊 Ver detalhes por tipo e a regra das ações obrigatórias</summary>
+      <div id="crono-classif" class="classif-grid" style="margin-top:12px;"></div>
+      <div id="crono-painel" class="crono-painel"></div>
+    </details>
+    <div class="panel mt-16" style="margin-top:12px;">
       <div class="row justify-between mb-16">
         <h3 style="margin:0;">Cronograma da gestão</h3>
         <button id="btn-nova-atividade" class="btn btn-primary">+ Nova atividade</button>
@@ -189,6 +207,6 @@
 <script src="js/acesso.js?v=2026112601"></script>
 <script src="js/investimento.js?v=2026112601"></script>
 <script src="js/calendario.js?v=2026112601"></script>
-<script src="js/cronograma.js?v=2026112601"></script>
+<script src="js/cronograma.js?v=2026120804"></script>
 </body>
 </html>
