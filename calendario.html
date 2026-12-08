@@ -29,22 +29,38 @@
   .crono-detalhes { margin-bottom:6px; }
   .crono-detalhes > summary { cursor:pointer; font-size:.82rem; font-weight:600; color:var(--text-muted); padding:4px 2px; }
   .crono-resumo-txt { background:#fff; border-radius:12px; padding:10px 16px; box-shadow:0 2px 10px rgba(0,0,0,.06); font-size:.9rem; color:var(--grafite); margin-bottom:10px; }
-  .crono-tab2 { border-collapse:separate; border-spacing:0; width:100%; }
-  .crono-tab2 th { text-align:left; font-size:.75rem; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); padding:8px 12px; }
-  .crono-tab2 td { padding:10px 12px; border-top:1px solid var(--border); vertical-align:top; }
-  .crono-tab2 .crono-mescel { background:#f3f4f6; font-size:.9rem; text-transform:capitalize; color:var(--grafite); border-right:1px solid var(--border); }
-  .crono-tab2 .crono-mescel.atual { background:#fff1f1; color:var(--brand-red); }
-  .crono-resumo-linha { display:flex; align-items:center; gap:10px; cursor:pointer; flex-wrap:wrap; }
-  .crono-tit { font-weight:600; flex:1; min-width:160px; }
-  .crono-seta { color:var(--text-muted); transition:transform .15s; }
-  tr.aberto .crono-seta { transform:rotate(180deg); }
-  .crono-det { display:none; margin-top:10px; padding:12px 14px; background:#f8fafc; border-radius:10px; font-size:.86rem; cursor:default; }
-  tr.aberto .crono-det { display:block; }
-  .crono-det-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px 18px; }
-  .crono-det .rot { display:block; font-size:.68rem; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); }
-  .crono-det-obs { margin-top:10px; color:var(--text-muted); }
-  .crono-det-acoes { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; flex-wrap:wrap; }
-  .crono-stcel { white-space:nowrap; }
+  .cm-card { background:#fff; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.06); margin-bottom:12px; border-left:8px solid var(--cor,#cbd5e1); overflow:hidden; }
+  .cm-card.atual { box-shadow:0 0 0 2px var(--brand-red), 0 2px 10px rgba(0,0,0,.06); }
+  .cm-cab { width:100%; display:grid; grid-template-columns:150px 1fr 210px 28px; gap:16px; align-items:center; text-align:left; background:none; border:0; padding:14px 18px; cursor:pointer; font:inherit; }
+  .cm-nome { font-size:1.2rem; font-weight:800; color:var(--grafite); }
+  .cm-atual { background:var(--brand-red); color:#fff; font-size:.65rem; vertical-align:middle; }
+  .cm-camp .camp { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin:2px 0; }
+  .cm-camp .dots { display:inline-flex; gap:3px; }
+  .cm-camp .dots i { width:13px; height:13px; border-radius:50%; display:inline-block; border:1px solid rgba(0,0,0,.15); }
+  .cm-camp .sig { font-size:.8rem; color:var(--text-muted); flex-basis:100%; }
+  .cm-prog { font-size:.78rem; color:var(--text-muted); }
+  .cm-prog .barra { height:7px; background:#e5e7eb; border-radius:99px; overflow:hidden; margin-bottom:4px; }
+  .cm-prog .barra i { display:block; height:100%; background:#22c55e; }
+  .cm-prog .atr { color:#b91c1c; font-weight:700; margin-left:8px; }
+  .cm-chev { width:10px; height:10px; border-right:2px solid #94a3b8; border-bottom:2px solid #94a3b8; transform:rotate(45deg); transition:transform .15s; justify-self:center; margin-top:-4px; }
+  .cm-ano { font-size:.7rem; font-weight:600; color:var(--text-muted); vertical-align:middle; }
+  .cm-card.aberto .cm-chev { transform:rotate(-135deg); margin-top:4px; }
+  .cm-corpo { display:none; border-top:1px solid var(--border); padding:6px 10px 12px; }
+  .cm-card.aberto .cm-corpo { display:block; }
+  .crono-tab2 { width:100%; border-collapse:collapse; }
+  .crono-tab2 th { text-align:left; font-size:.7rem; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); padding:8px 10px; }
+  .crono-tab2 td { padding:9px 10px; border-top:1px solid var(--border); vertical-align:middle; }
+  .crono-tab2 tr.crono-linha { cursor:pointer; }
+  .crono-tab2 tr.crono-linha:hover td { background:#fafbfc; }
+  .crono-tab2 .crono-tit { font-weight:600; }
+  .crono-tab2 .crono-seta { color:var(--text-muted); font-size:.9rem; }
+  tr.crono-detrow { display:none; }
+  tr.crono-linha.aberto + tr.crono-detrow { display:table-row; }
+  tr.crono-detrow td { border-top:0; padding:0 10px 10px; }
+  .crono-det { background:#f8fafc; border-radius:10px; padding:12px 14px; font-size:.86rem; }
+  .crono-det-obs { color:var(--grafite); }
+  .crono-det-acoes { margin-top:10px; display:flex; gap:8px; }
+  @media (max-width:900px) { .cm-cab { grid-template-columns:1fr 28px; } .cm-camp, .cm-prog { grid-column:1/2; } .cm-chev { grid-row:1; grid-column:2; } }
   .crono-painel { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
   .crono-card { text-align:left; background:#fff; border:2px solid transparent; border-radius:14px; padding:14px 16px; box-shadow:0 2px 10px rgba(0,0,0,.06); cursor:pointer; font:inherit; }
   .crono-card:hover { transform:translateY(-1px); }
@@ -65,8 +81,8 @@
   .chk-crono, .chk-crono-auto { width:18px; height:18px; accent-color:#16a34a; }
   .meses-cipa { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:14px; }
   .mes-card .extra-ata { margin-top:8px; font-size:.78rem; color:var(--text-muted); }
-  .crono-linha.crono-obrig td:not(.crono-mescel) { background:#fff1f1; }
-  .crono-linha.crono-obrig .crono-acaocel { border-left:5px solid var(--brand-red); }
+  .crono-linha.crono-obrig td { background:#fff5f5; }
+  .crono-linha.crono-obrig td:first-child { box-shadow:inset 4px 0 0 var(--brand-red); }
   .crono-linha.crono-obrig .crono-tipo { background:var(--brand-red); color:#fff; }
   .classif-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
   @media (max-width:860px){ .classif-grid { grid-template-columns:1fr; } }
@@ -224,6 +240,6 @@
 <script src="js/acesso.js?v=2026112601"></script>
 <script src="js/investimento.js?v=2026112601"></script>
 <script src="js/calendario.js?v=2026112601"></script>
-<script src="js/cronograma.js?v=2026120807"></script>
+<script src="js/cronograma.js?v=2026120809"></script>
 </body>
 </html>
