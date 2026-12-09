@@ -18,7 +18,7 @@ const ROTULO_SIT_EV = { Prevista: "Planejado", Realizada: "Realizado", Pendente:
 document.addEventListener("DOMContentLoaded", async () => {
   if (!(await telaPronta())) return;
   setupTabs();
-  ["filtro-categoria", "filtro-periodo"].forEach((id) => document.getElementById(id).addEventListener("change", renderEventos));
+  ["filtro-categoria", "filtro-periodo", "filtro-ev-mes", "filtro-ev-situ"].forEach((id) => document.getElementById(id).addEventListener("change", renderEventos));
   document.getElementById("busca-evento").addEventListener("input", renderEventos);
   document.getElementById("btn-novo-evento").addEventListener("click", () => abrirFormEvento(null));
   document.getElementById("btn-gerar-dqs").addEventListener("click", abrirGerarDqs);
@@ -398,7 +398,16 @@ function renderEventos() {
     );
   }
   const rot = { realizada: "Realizadas", atrasada: "Pendentes", obrig: "Obrigatórias" };
-  const mostradas = todasLinhas.filter((x) => (fc === "todas" ? true : fc === "obrig" ? x.o && x.s !== "cancelada" : x.s === fc));
+  const selMes = document.getElementById("filtro-ev-mes");
+  const mesSel = selMes.value || "todos";
+  if (g) selMes.innerHTML = `<option value="todos">Todos os meses</option>` + mesesDaGestao(g).map((m) => `<option value="${m.slice(0, 7)}" ${m.slice(0, 7) === mesSel ? "selected" : ""}>${nomeMesAno(m)}</option>`).join("");
+  const sitSel = document.getElementById("filtro-ev-situ").value;
+  const mostradas = todasLinhas.filter(
+    (x) =>
+      (fc === "todas" ? true : fc === "obrig" ? x.o && x.s !== "cancelada" : x.s === fc) &&
+      (mesSel === "todos" || String(x.d).slice(0, 7) === mesSel) &&
+      (sitSel === "todas" || x.s === sitSel)
+  );
   let aviso = document.getElementById("eventos-filtro-ativo");
   if (!aviso) {
     aviso = document.createElement("div");

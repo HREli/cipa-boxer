@@ -281,9 +281,11 @@
       <p class="text-muted small" style="margin-top:-6px;">Aqui ficam só as Ações dos tipos Campanha e Eleição da CIPA. A vacinação e as etapas da eleição abrem na sua própria tela, em "↗ Abrir". Reuniões, DQS, SIPAT e inspeções têm telas próprias.</p>
       <div id="eventos-resumo" class="indicators" style="margin:0 0 14px;"></div>
       <div class="row mb-16">
-        <div class="field" style="min-width:180px;"><label>Tipo</label>
+        <div class="field" style="min-width:180px;"><label>Ação</label>
           <select id="filtro-categoria"><option value="todas">Todas</option>
             <option>Campanha</option><option>Eleição da CIPA</option></select></div>
+        <div class="field" style="min-width:170px;"><label>Mês</label><select id="filtro-ev-mes"><option value="todos">Todos os meses</option></select></div>
+        <div class="field" style="min-width:160px;"><label>Status</label><select id="filtro-ev-situ"><option value="todas">Todos</option><option value="prevista">Planejado</option><option value="atrasada">Pendente</option><option value="realizada">Realizado</option><option value="cancelada">Cancelado</option></select></div>
         <div class="field" style="min-width:180px;"><label>Período</label>
           <select id="filtro-periodo"><option value="gestao">Da gestão escolhida</option><option value="futuros">Daqui para frente</option><option value="todos">Todos</option></select></div>
         <div class="field" style="flex:1;min-width:200px;"><label>Buscar</label><input type="text" id="busca-evento" placeholder="Título, significado, responsável ou fornecedor..." /></div>
@@ -314,7 +316,7 @@
 <script src="js/cipa-comum.js?v=2026120907"></script>
 <script src="js/acesso.js?v=2026112601"></script>
 <script src="js/investimento.js?v=2026120912"></script>
-<script src="js/calendario.js?v=2026120918"></script>
+<script src="js/calendario.js?v=2026120919"></script>
 <script src="js/cronograma.js?v=2026120914"></script>
 </body>
 </html>
