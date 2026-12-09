@@ -133,7 +133,7 @@ function itensCronograma() {
   cronoExtras.dqs.forEach((d) =>
     itens.push({
       tipo: "DQS",
-      titulo: (d.ordem ? d.ordem + " - " : "") + d.acao,
+      titulo: (d.ordem ? dqsOrdemRotulo(d.ordem) + " - " : "") + d.acao,
       def: d.significado || "",
       data: d.data_prevista,
       dataReal: d.status === "Realizado" ? d.data_realizada || "" : "",

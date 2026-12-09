@@ -131,7 +131,7 @@ function renderDqs() {
   $("tabela-dqs").innerHTML = lista
     .map(
       (r) => `<tr class="linha-dqs" data-id="${r.id}">
-      <td>${escHtml(r.ordem || "")}</td><td><b>${escHtml(r.acao)}</b><div class="small text-muted">${escHtml((r.significado || "").slice(0, 110))}${(r.significado || "").length > 110 ? "…" : ""}</div></td>
+      <td>${escHtml(dqsOrdemRotulo(r.ordem))}</td><td><b>${escHtml(r.acao)}</b><div class="small text-muted">${escHtml((r.significado || "").slice(0, 110))}${(r.significado || "").length > 110 ? "…" : ""}</div></td>
       <td style="white-space:nowrap;">${r.data_prevista ? formatarDataBR(r.data_prevista) : "-"}${r.data_realizada ? `<div class="small text-muted">feito em ${formatarDataBR(r.data_realizada)}</div>` : ""}</td>
       <td>${r.responsavel ? escHtml(r.responsavel) : '<span class="text-muted small">a definir</span>'}</td>
       <td>${classifDqs(r) === "Obrigatória" ? `<b style="color:#b91c1c;">Obrigatória</b><div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(r.base_legal || BASE_LEGAL_PADRAO)}</div>` : "Não obrigatória"}</td>
@@ -234,7 +234,7 @@ function abrirDqs(id) {
   if (!r) return;
   const anexos = Array.isArray(r.anexos) ? [...r.anexos] : [];
   const modal = abrirModalHtml(
-    novo ? "Novo DQS" : escHtml((r.ordem ? r.ordem + " - " : "") + r.acao),
+    novo ? "Novo DQS" : escHtml((r.ordem ? dqsOrdemRotulo(r.ordem) + " - " : "") + r.acao),
     `${datalist()}
     <div class="secao-ficha" style="border:0;margin-top:0;padding-top:0;"><h4>1 · Planejamento</h4>
       <div class="form-grid">

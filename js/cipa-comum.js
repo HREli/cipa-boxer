@@ -22,6 +22,13 @@ const DIAS_SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira",
 function opcoesLista(lista, sel) {
   return lista.map((t) => `<option ${t === sel ? "selected" : ""}>${escHtml(t)}</option>`).join("");
 }
+// DQS: tema central = Nº só com dígitos; qualquer outro (ex.: "4 (extra)", "8 (Combate ao Fumo)") é tema extra
+function dqsExtra(ordem) { return !!ordem && !/^\s*\d+\s*$/.test(String(ordem)); }
+function dqsOrdemRotulo(ordem) {
+  if (!dqsExtra(ordem)) return String(ordem || "").trim();
+  const n = (String(ordem).match(/\d+/) || [""])[0];
+  return (n ? n + " " : "") + "(extra)";
+}
 function ordemTema(t) {
   const i = TEMAS_ACAO.indexOf(t);
   return i < 0 ? TEMAS_ACAO.length : i;
