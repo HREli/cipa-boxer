@@ -19,7 +19,7 @@
   .linha-dqs { cursor: pointer; }
   .linha-dqs:hover td { background: #fff5f5; }
   .st-planejado { background:#e0f2fe; color:#075985; } .st-realizado { background:#dcfce7; color:#166534; }
-  .st-adiado { background:#fef3c7; color:#92400e; } .st-cancelado { background:#eceef1; color:#4b5563; } .st-atrasado { background:#fde8e8; color:#8f0505; }
+  .st-pendente { background:#fde8e8; color:#8f0505; } .st-adiado { background:#fef3c7; color:#92400e; } .st-cancelado { background:#eceef1; color:#4b5563; } .st-atrasado { background:#fde8e8; color:#8f0505; }
 </style>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#272626" />
@@ -46,7 +46,7 @@
   <div class="row mb-16" style="align-items:flex-end;">
     <div class="field" style="min-width:120px;"><label>Ano</label><select id="filtro-ano"></select></div>
     <div class="field" style="min-width:170px;"><label>Situação</label>
-      <select id="filtro-status"><option value="todas">Todas</option><option>Planejado</option><option>Realizado</option><option>Adiado</option><option>Cancelado</option><option value="Atrasado">Atrasado</option></select></div>
+      <select id="filtro-status"><option value="todas">Todas</option><option>Planejado</option><option>Realizado</option><option>Pendente</option><option>Cancelado</option></select></div>
     <div class="field" style="flex:1;min-width:200px;"><label>Buscar</label><input type="text" id="busca" placeholder="Tema, responsável, frase..." /></div>
     <button id="btn-novo" class="btn btn-primary" style="display:none;">+ Novo</button>
     <button id="btn-copiar" class="btn btn-outline" style="display:none;">Copiar ano para o próximo</button>
@@ -72,8 +72,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/supabaseClient.js?v=2026110202"></script>
-<script src="js/cipa-comum.js?v=2026110201"></script>
+<script src="js/cipa-comum.js?v=2026120902"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/dqs.js?v=2026120806"></script>
+<script src="js/dqs.js?v=2026120902"></script>
 </body>
 </html>

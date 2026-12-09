@@ -9,8 +9,10 @@ let presencasPorAta = new Map();
 let eventosCal = [];
 let filtroSituacaoMes = "todas";
 
-const CATEGORIAS_EVENTO = ["Reunião", "Eleição", "SIPAT", "DQS", "Treinamento", "Inspeção", "Campanha", "Outros"];
-const classeCategoria = (c) => "cat-" + String(c).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const CATEGORIAS_EVENTO = ["Reunião Ordinária", "Reunião Extraordinária", "DQS", "Evento", "Campanha", "SIPAT", "Investigação de Acidentes", "Inspeção de EPI / Ergonomia"];
+const classeCategoria = (c) => "cat-" + String(c).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+// valor gravado -> nome na tela
+const ROTULO_SIT_EV = { Prevista: "Planejado", Realizada: "Realizado", Pendente: "Pendente", Cancelada: "Cancelado" };
 
 document.addEventListener("DOMContentLoaded", async () => {
   if (!(await telaPronta())) return;
@@ -26,6 +28,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   gestaoCal = sel.atual;
   await carregarDados();
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("ev")) {
+    document.querySelector('.tab-btn[data-tab="eventos"]').click();
+    if (eventosCal.some((x) => x.id === qs.get("ev"))) abrirFormEvento(qs.get("ev"));
+  }
 });
 
 function setupTabs() {
@@ -285,8 +292,8 @@ function renderEventos() {
       return `<tr class="${passado ? "evento-passado" : ""}">
         <td style="white-space:nowrap;"><b>${periodo}</b><div class="small text-muted">${DIAS_SEMANA[dataDeISO(e.data_inicio).getDay()]}</div></td>
         <td><span class="badge ${classeCategoria(e.categoria)}">${escHtml(e.categoria)}</span></td>
-        <td><b>${escHtml(partesTitulo(e).titulo)}</b> ${seloClassif(classifDe(e))} ${e.situacao === "Realizada" ? '<span class="badge badge-ok">Realizada</span>' : e.situacao === "Cancelada" ? '<span class="badge badge-muted">Cancelada</span>' : ""}</td>
-        <td class="small text-muted">${escHtml(partesTitulo(e).sig)}</td>
+        <td><b>${escHtml(partesTitulo(e).titulo)}</b> ${seloClassif(classifDe(e))} <span class="badge ${e.situacao === "Realizada" ? "badge-ok" : "badge-muted"}">${ROTULO_SIT_EV[e.situacao || "Prevista"] || "Planejado"}</span></td>
+        <td class="small text-muted">${escHtml(partesTitulo(e).sig)}${classifDe(e) === "Obrigatória" && e.base_legal ? `<div>⚖️ ${baseLegalHtml(e.base_legal)}</div>` : ""}</td>
         <td class="small">${e.responsavel ? `<b>${escHtml(e.responsavel)}</b>` : '<span class="text-muted">—</span>'}${e.apoio ? `<div class="text-muted">apoio: ${escHtml(e.apoio)}</div>` : ""}</td>
         <td class="small num" style="white-space:nowrap;">${e.custo_real != null ? `<b>${moeda(e.custo_real)}</b>` : e.custo_previsto != null ? "" : '<span class="text-muted">—</span>'}${e.custo_previsto != null ? `<div class="text-muted">previsto ${moeda(e.custo_previsto)}</div>` : ""}</td>
         <td style="white-space:nowrap;"><button class="btn-mini btn-editar-ev" data-id="${e.id}" title="Editar">✏️</button> <button class="btn-mini btn-excluir-ev" data-id="${e.id}" title="Excluir">🗑️</button></td>
@@ -308,21 +315,25 @@ function renderEventos() {
 
 async function abrirFormEvento(id) {
   if (!acesso.editor) return;
-  const e = id ? eventosCal.find((x) => x.id === id) : { categoria: "DQS", data_inicio: hojeISOLocal(), situacao: "Prevista" };
+  const e = id ? eventosCal.find((x) => x.id === id) : { categoria: "Campanha", data_inicio: hojeISOLocal(), situacao: "Prevista" };
   const sit = e.situacao || "Prevista";
   const pt = partesTitulo(e);
   // a observação antiga vira o ponto de partida do planejamento
   const planoInicial = e.planejamento || (e.observacao ? textoParaHtml(e.observacao) : "");
   const dl = await listaMembrosHtml();
   const modal = abrirModalHtml(
-    id ? "Editar atividade" : "Nova atividade no cronograma",
+    id ? "Editar Ação" : "Nova Ação",
     `${dl}<div class="form-grid">
-      <div class="field field-full"><label>Título *</label><input type="text" id="ev-titulo" value="${escHtml(pt.titulo || "")}" placeholder="Ex.: Janeiro Branco" /></div>
-      <div class="field field-full"><label>Significado (resumo que aparece na lista)</label><textarea id="ev-sig" rows="2" placeholder="Uma ou duas frases sobre o que é a ação">${escHtml(pt.sig || "")}</textarea></div>
+      <div class="field field-full"><label>Título da Ação *</label><input type="text" id="ev-titulo" value="${escHtml(pt.titulo || "")}" placeholder="Ex.: Janeiro Branco" /></div>
+      <div class="field field-full"><label>Definição da Ação</label><textarea id="ev-sig" rows="2" placeholder="Uma ou duas frases sobre o que é a ação">${escHtml(pt.sig || "")}</textarea></div>
       <div class="field"><label>Tipo</label><select id="ev-cat">${opcoesLista(CATEGORIAS_EVENTO, e.categoria)}</select></div>
-      <div class="field"><label>Classificação</label><select id="ev-classif"><option value="">Automática (${escHtml(classifSugerida(e))})</option>${CLASSIF_OPCOES.map((c) => `<option value="${c}" ${e.classificacao === c ? "selected" : ""}>${c === "Obrigatória" ? "Obrigatória – Lei 15.377/2026" : c}</option>`).join("")}</select>
-        <div class="small text-muted">Obrigatória: vacinação oficial, HPV e cânceres de mama, colo do útero e próstata. Complementar: demais campanhas (PGR/PCMSO).</div></div>
-      <div class="field"><label>Situação</label><select id="ev-sit">${opcoesLista(["Prevista", "Realizada", "Cancelada"], sit)}</select></div>
+      <div class="field"><label>Classificação</label><select id="ev-classif">${CLASSIF_OPCOES.map((c) => `<option value="${c}" ${classifDe(e) === c ? "selected" : ""}>${c === "Obrigatória" ? "Obrigatória (Lei 15.377/2026)" : c}</option>`).join("")}</select>
+        <div class="small text-muted">Obrigatória: vacinação oficial, HPV e cânceres de mama, colo do útero e próstata.</div></div>
+      <div class="field"><label>Situação</label><select id="ev-sit">${["Prevista", "Realizada", "Pendente", "Cancelada"].map((v) => `<option value="${v}" ${sit === v ? "selected" : ""}>${ROTULO_SIT_EV[v]}</option>`).join("")}</select>
+        <div class="small text-muted">Planejado / Realizado / Pendente / Cancelado</div></div>
+      <div class="field field-full"><label>Base legal (aparece quando a ação é obrigatória)</label><input type="text" id="ev-base" list="dl-base-ev" value="${escHtml(e.base_legal || "")}" placeholder="${escHtml(BASE_LEGAL_PADRAO)}" /><datalist id="dl-base-ev">${BASES_LEGAIS.map((b) => `<option value="${escHtml(b.texto)}"></option>`).join("")}</datalist>
+        <div class="small text-muted">Se for obrigatória por outro motivo, digite a base legal. O que for digitado aparece como "informada pelo usuário, sem validação".</div></div>
+      <div class="field field-full"><label>Frase de conscientização para o holerite</label><textarea id="ev-hol" rows="2" placeholder="Para campanhas como Janeiro Branco, Maio Amarelo...">${escHtml(e.frase_holerite || "")}</textarea></div>
       <div class="field"><label>Data (início) *</label><input type="date" id="ev-ini" value="${escHtml(e.data_inicio || "")}" /></div>
       <div class="field"><label>Data final (se durar mais de um dia)</label><input type="date" id="ev-fim" value="${escHtml(e.data_fim || "")}" /></div>
       <div class="field"><label>Responsável principal</label><input type="text" id="ev-resp" list="dl-membros-ev" value="${escHtml(e.responsavel || "")}" placeholder="Quem conduz e desdobra a ação" /></div>
@@ -342,6 +353,10 @@ async function abrirFormEvento(id) {
     860
   );
   const lerPlano = montarEditor(modal.querySelector("#ev-plano"), planoInicial);
+  const selCl = modal.querySelector("#ev-classif"), inBase = modal.querySelector("#ev-base");
+  const ajBase = () => { if (selCl.value === "Obrigatória" && !inBase.value.trim()) inBase.value = BASE_LEGAL_PADRAO; };
+  selCl.addEventListener("change", ajBase);
+  ajBase();
   modal.querySelector("#ev-cancelar").onclick = fecharModalHtml;
   modal.querySelector("#ev-salvar").onclick = async () => {
     const prev = numOuNulo(modal.querySelector("#ev-prev").value);
@@ -358,6 +373,8 @@ async function abrirFormEvento(id) {
       apoio: modal.querySelector("#ev-apoio").value.trim() || null,
       situacao: modal.querySelector("#ev-sit").value,
       classificacao: modal.querySelector("#ev-classif").value || null,
+      base_legal: modal.querySelector("#ev-base").value.trim() || null,
+      frase_holerite: modal.querySelector("#ev-hol").value.trim() || null,
       planejamento: plano.replace(/<br>|<div><\/div>/g, "").trim() ? plano : null,
       fornecedor: modal.querySelector("#ev-forn").value.trim() || null,
       custo_previsto: prev,
@@ -371,7 +388,7 @@ async function abrirFormEvento(id) {
     const q = id ? supabaseClient.from("cipa_eventos").update(dados).eq("id", id) : supabaseClient.from("cipa_eventos").insert(dados);
     const { error } = await q;
     if (error) return showToast("Não foi possível salvar: " + error.message, "error");
-    showToast("Atividade salva.", "success");
+    showToast("Ação salva.", "success");
     fecharModalHtml();
     await carregarDados();
   };

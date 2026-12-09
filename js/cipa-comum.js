@@ -208,3 +208,21 @@ function contarPor(lista, fn) {
   lista.forEach((x) => m.set(fn(x), (m.get(fn(x)) || 0) + 1));
   return m;
 }
+
+// ---------------- Base legal das ações obrigatórias ----------------
+// Conferido nos textos oficiais (Planalto e gov.br) em 09/12/2026.
+const URL_LEI_15377 = "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/L15377.htm";
+const URL_NR5 = "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2021/portaria-mtp-n-o-422-altera-a-nr-5.pdf";
+const BASE_LEGAL_PADRAO = "Lei 15.377/2026 (art. 169-A da CLT)";
+const BASES_LEGAIS = [
+  { texto: BASE_LEGAL_PADRAO, url: URL_LEI_15377 },
+  { texto: "CLT, art. 169-A, parágrafo único, e art. 473, § 3º (dispensa para exame preventivo)", url: URL_LEI_15377 },
+  { texto: 'NR-5, item 5.3.1, alínea "i" (SIPAT)', url: URL_NR5 },
+];
+function baseLegalHtml(txt) {
+  const t = String(txt || "").trim();
+  if (!t) return "";
+  const conhecida = BASES_LEGAIS.find((b) => b.texto === t);
+  if (conhecida) return `<a href="${conhecida.url}" target="_blank" rel="noopener">${escHtml(t)} ↗</a>`;
+  return `${escHtml(t)} <span class="small text-muted">(informada pelo usuário, sem validação)</span>`;
+}

@@ -7,11 +7,11 @@ let abaAtual = "dqs";
 let listaDqs = [];
 let listaVac = [];
 let nomesMembros = [];
-const STATUS = ["Planejado", "Realizado", "Adiado", "Cancelado"];
+const STATUS = ["Planejado", "Realizado", "Pendente", "Cancelado"];
 
 const classeStatus = (s) => "st-" + s.toLowerCase();
 function statusExibido(r) {
-  if (r.status === "Planejado" && r.data_prevista && r.data_prevista < hojeISOLocal()) return "Atrasado";
+  if (r.status === "Planejado" && r.data_prevista && r.data_prevista < hojeISOLocal()) return "Pendente";
   return r.status;
 }
 function badgeSit(r) {
@@ -102,7 +102,7 @@ function renderDqs() {
     <div class="indicator-card total"><div class="value">${todos.length}</div><div class="label">DQS no ano</div></div>
     <div class="indicator-card concluida"><div class="value">${cont("Realizado")}</div><div class="label">Realizados</div></div>
     <div class="indicator-card andamento"><div class="value">${cont("Planejado")}</div><div class="label">Planejados</div></div>
-    <div class="indicator-card atrasada"><div class="value">${cont("Atrasado")}</div><div class="label">Atrasados</div></div>
+    <div class="indicator-card atrasada"><div class="value">${cont("Pendente")}</div><div class="label">Pendentes</div></div>
     <div class="indicator-card total"><div class="value">${todos.filter((r) => !r.responsavel).length}</div><div class="label">Sem responsável</div></div>`;
   const lista = filtrar(listaDqs, ["acao", "responsavel", "frase", "significado"]);
   $("vazio-dqs").style.display = lista.length ? "none" : "block";
@@ -179,10 +179,24 @@ function blocoAnexos() {
   return `<div class="field field-full"><label>Anexos (lista de presença, fotos, folder, cartaz)</label><div id="anexos-box"></div>
     ${acesso.editor ? '<input type="file" id="anexo-novo" multiple accept="image/*,application/pdf" style="margin-top:6px;" />' : ""}</div>`;
 }
-const CLASSIF_FICHA = ["Obrigatória", "Complementar", "Não se aplica"];
+const CLASSIF_FICHA = ["Obrigatória", "Não obrigatória"];
 function campoClassif(id, atual, padrao) {
-  if (!acesso.editor) return `<div class="field"><label>Classificação</label><div class="campo-leitura">${escHtml(atual || padrao)}</div></div>`;
-  return `<div class="field"><label>Classificação</label><select id="${id}"><option value="">Automática (${padrao})</option>${CLASSIF_FICHA.map((c) => `<option value="${c}" ${atual === c ? "selected" : ""}>${c === "Obrigatória" ? "Obrigatória – Lei 15.377/2026" : c}</option>`).join("")}</select></div>`;
+  const c = atual === "Complementar" || atual === "Não se aplica" ? "Não obrigatória" : atual || padrao;
+  if (!acesso.editor) return `<div class="field"><label>Classificação</label><div class="campo-leitura">${escHtml(c)}</div></div>`;
+  return `<div class="field"><label>Classificação</label><select id="${id}">${CLASSIF_FICHA.map((x) => `<option value="${x}" ${c === x ? "selected" : ""}>${x === "Obrigatória" ? "Obrigatória (Lei 15.377/2026)" : x}</option>`).join("")}</select></div>`;
+}
+// Base legal: aparece sozinha quando a ação é obrigatória; pode ser digitada
+function campoBaseLegal(id, atual, classifId) {
+  if (!acesso.editor) return `<div class="field field-full"><label>Base legal</label><div class="campo-leitura">${atual ? baseLegalHtml(atual) : '<span class="text-muted">-</span>'}</div></div>`;
+  return `<div class="field field-full"><label>Base legal (aparece quando a ação é obrigatória)</label><input type="text" id="${id}" value="${escHtml(atual || "")}" placeholder="${escHtml(BASE_LEGAL_PADRAO)}" list="dl-base-legal" /><datalist id="dl-base-legal">${BASES_LEGAIS.map((b) => `<option value="${escHtml(b.texto)}"></option>`).join("")}</datalist>
+    <div class="small text-muted">Se for obrigatória por outro motivo, digite a base legal. O texto digitado aparece como "informada pelo usuário, sem validação".</div></div>`;
+}
+function ligarBaseLegal(modal, classifId, baseId) {
+  const sel = modal.querySelector("#" + classifId), inp = modal.querySelector("#" + baseId);
+  if (!sel || !inp) return;
+  const ajustar = () => { if (sel.value === "Obrigatória" && !inp.value.trim()) inp.value = BASE_LEGAL_PADRAO; };
+  sel.addEventListener("change", ajustar);
+  ajustar();
 }
 function selectStatus(atual) {
   if (!acesso.editor) return `<div class="field"><label>Situação</label><div class="campo-leitura">${escHtml(atual)}</div></div>`;
@@ -205,9 +219,11 @@ function abrirDqs(id) {
         ${campoTexto("f-acao", "Ação (campanha) *", r.acao, { cheio: false })}
         ${campoTexto("f-data", "Quando", r.data_prevista, { tipo: "date", cheio: false })}
         ${campoTexto("f-resp", "Responsável (quem vai conduzir)", r.responsavel, { cheio: false, lista: "lista-membros" })}
-        ${campoClassif("f-class", r.classificacao, "Complementar")}
+        ${campoClassif("f-class", r.classificacao, "Não obrigatória")}
+        ${campoBaseLegal("f-base", r.base_legal)}
         ${campoTexto("f-sig", "Significado", r.significado, { longo: true, linhas: 2 })}
         ${campoTexto("f-frase", "Frase da campanha", r.frase, { longo: true, linhas: 2 })}
+        ${campoTexto("f-holerite", "Frase de conscientização para o holerite", r.frase_holerite, { longo: true, linhas: 2 })}
       </div></div>
     <div class="secao-ficha"><h4>2 · Roteiro (como fazer)</h4>
       <div class="form-grid">
@@ -235,6 +251,7 @@ function abrirDqs(id) {
     820
   );
   ligarAnexos(modal, anexos);
+  ligarBaseLegal(modal, "f-class", "f-base");
   modal.querySelector("#f-fechar").onclick = fecharModalHtml;
   if (!acesso.editor) return;
   const ex = modal.querySelector("#f-excluir");
@@ -255,6 +272,8 @@ function abrirDqs(id) {
       data_prevista: lerCampo(modal, "f-data"),
       responsavel: lerCampo(modal, "f-resp"),
       classificacao: lerCampo(modal, "f-class"),
+      base_legal: lerCampo(modal, "f-class") === "Obrigatória" ? lerCampo(modal, "f-base") : lerCampo(modal, "f-base"),
+      frase_holerite: lerCampo(modal, "f-holerite"),
       significado: lerCampo(modal, "f-sig"),
       frase: lerCampo(modal, "f-frase"),
       abertura: lerCampo(modal, "f-ab"),
@@ -299,6 +318,8 @@ function abrirVac(id) {
         ${campoTexto("v-data", "Data prevista (se já houver)", r.data_prevista, { tipo: "date", cheio: false })}
         ${campoTexto("v-resp", "Responsável", r.responsavel, { cheio: false, lista: "lista-membros" })}
         ${campoClassif("v-class", r.classificacao, "Obrigatória")}
+        ${campoBaseLegal("v-base", r.base_legal || BASE_LEGAL_PADRAO)}
+        ${campoTexto("v-holerite", "Frase de conscientização para o holerite", r.frase_holerite, { longo: true, linhas: 2 })}
         ${campoTexto("v-publico", "Público / relevância", r.publico, { longo: true, linhas: 2 })}
         ${campoTexto("v-orient", "Orientação de RH", r.orientacao_rh, { longo: true, linhas: 3 })}
         ${campoTexto("v-sit", "Situação do ano (ex.: aguardando campanha)", r.situacao)}
@@ -318,6 +339,7 @@ function abrirVac(id) {
     760
   );
   ligarAnexos(modal, anexos);
+  ligarBaseLegal(modal, "v-class", "v-base");
   modal.querySelector("#f-fechar").onclick = fecharModalHtml;
   if (!acesso.editor) return;
   const ex = modal.querySelector("#f-excluir");
@@ -338,6 +360,8 @@ function abrirVac(id) {
       data_prevista: lerCampo(modal, "v-data"),
       responsavel: lerCampo(modal, "v-resp"),
       classificacao: lerCampo(modal, "v-class"),
+      base_legal: lerCampo(modal, "v-base"),
+      frase_holerite: lerCampo(modal, "v-holerite"),
       publico: lerCampo(modal, "v-publico"),
       orientacao_rh: lerCampo(modal, "v-orient"),
       situacao: lerCampo(modal, "v-sit"),

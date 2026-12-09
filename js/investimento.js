@@ -166,21 +166,24 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ---------------- Classificação: Obrigatória (Lei 15.377/2026) x Complementar ----------------
-const CLASSIF_OPCOES = ["Obrigatória", "Complementar", "Não se aplica"];
+const CLASSIF_OPCOES = ["Obrigatória", "Não obrigatória"];
 const RE_OBRIGATORIA = /vacin|hpv|c[âa]ncer|mama|pr[óo]stata|colo do [úu]tero|outubro rosa|novembro azul|mar[çc]o lil[áa]s/i;
-const CATS_CAMPANHA = ["Campanha", "DQS", "SIPAT", "Treinamento", "Outros"];
+const CATS_CAMPANHA = ["Campanha", "DQS", "Evento"];
 // Sugere quando não foi escolhida: temas de vacinação, HPV e cânceres de mama, colo do útero e próstata = obrigatória
 function classifSugerida(e) {
   const texto = [e.titulo, e.significado].join(" ");
   if (RE_OBRIGATORIA.test(texto)) return "Obrigatória";
-  if (CATS_CAMPANHA.includes(e.categoria)) return "Complementar";
-  return "Não se aplica";
+  if (CATS_CAMPANHA.includes(e.categoria)) return "Não obrigatória";
+  return "";
 }
 function classifDe(e) {
-  return e.classificacao || classifSugerida(e);
+  const c = e.classificacao;
+  if (c === "Obrigatória") return c;
+  if (c === "Complementar" || c === "Não obrigatória") return "Não obrigatória";
+  return classifSugerida(e);
 }
 function seloClassif(c) {
   if (c === "Obrigatória") return '<span class="badge selo-obrig" title="Lei nº 15.377/2026 · art. 169-A da CLT">⚖️ Obrigatória</span>';
-  if (c === "Complementar") return '<span class="badge selo-compl">Complementar</span>';
+  if (c === "Não obrigatória") return '<span class="badge selo-compl">Não obrigatória</span>';
   return "";
 }
