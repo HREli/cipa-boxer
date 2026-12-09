@@ -8,8 +8,8 @@ const TIPOS_CRONO = [
   { tipo: "Reunião Ordinária", icone: "📅" },
   { tipo: "Reunião Extraordinária", icone: "⚡" },
   { tipo: "DQS", icone: "💬" },
+  { tipo: "Eleição da CIPA", icone: "🗳️" },
   { tipo: "Campanha", icone: "📣" },
-  { tipo: "Evento", icone: "📌" },
   { tipo: "SIPAT", icone: "🦺" },
   { tipo: "Investigação de Acidentes", icone: "🚑" },
   { tipo: "Inspeção de EPI / Ergonomia", icone: "🔎" },
@@ -41,7 +41,7 @@ function situPorData(feita, cancelada, data, pendente) {
 }
 
 function tipoDoEvento(cat) {
-  return TIPOS_CRONO.some((t) => t.tipo === cat) ? cat : "Evento";
+  return TIPOS_CRONO.some((t) => t.tipo === cat) ? cat : "Campanha";
 }
 const normClassif = (c) => (c === "Obrigatória" ? c : c ? "Não obrigatória" : "");
 
@@ -71,8 +71,13 @@ function itensCronograma() {
   // ações cadastradas no painel de Campanhas e eventos
   const inspPorMes = {};
   cronoExtras.inspecoes.forEach((i) => (inspPorMes[i.data_inspecao.slice(0, 7)] = inspPorMes[i.data_inspecao.slice(0, 7)] || []).push(i));
+  // evento que repete um DQS já cadastrado (mesma data, ou mesmo tema no mesmo mês) não entra de novo
+  const nn = (t) => normalizarNome(String(t || "").split(/\s+[-–—]\s+/)[0]);
+  const repetido = (e) =>
+    ["DQS", "Campanha"].includes(e.categoria) &&
+    (cronoExtras.dqs || []).some((d) => d.data_prevista === e.data_inicio || (d.data_prevista && d.data_prevista.slice(0, 7) === e.data_inicio.slice(0, 7) && (nn(e.titulo) === nn(d.acao) || nn(d.acao).includes(nn(e.titulo)) || nn(e.titulo).includes(nn(d.acao)))));
   eventosCal
-    .filter((e) => e.data_inicio >= g.inicio && e.data_inicio <= g.fim)
+    .filter((e) => e.data_inicio >= g.inicio && e.data_inicio <= g.fim && !repetido(e))
     .sort((a, b) => a.data_inicio.localeCompare(b.data_inicio))
     .forEach((e) => {
       const tipo = tipoDoEvento(e.categoria);
@@ -123,7 +128,7 @@ function itensCronograma() {
     itens.push({
       tipo: "Campanha",
       titulo: "Vacinação: " + v.tema,
-      def: v.quando_comunicar || "",
+      def: "",
       data: v.data_prevista,
       dataReal: v.status === "Realizado" ? v.data_realizada || "" : "",
       situ: situPorData(v.status === "Realizado", v.status === "Cancelado", v.data_prevista, v.status === "Pendente"),
@@ -136,7 +141,7 @@ function itensCronograma() {
   cronoExtras.etapas
     .filter((e) => e.data_prevista || e.data_realizada)
     .forEach((e) =>
-      itens.push({ tipo: "Evento", titulo: "Eleição da CIPA: " + e.etapa, def: e.referencia || "", data: e.data_prevista || e.data_realizada, dataReal: e.data_realizada || "", situ: situPorData(!!e.data_realizada, false, e.data_prevista), link: "eleicao.html" })
+      itens.push({ tipo: "Eleição da CIPA", titulo: e.etapa, def: e.referencia || "", data: e.data_prevista || e.data_realizada, dataReal: e.data_realizada || "", situ: situPorData(!!e.data_realizada, false, e.data_prevista), link: "eleicao.html" })
     );
   itens.forEach((i) => { if (i.classif === "Obrigatória" && !i.baseLegal) i.baseLegal = BASE_LEGAL_PADRAO; });
   return itens.filter((i) => i.data).sort((a, b) => a.data.localeCompare(b.data));
@@ -161,7 +166,19 @@ function renderResumoCrono(total) {
   const box = document.getElementById("crono-resumo");
   if (!box) return;
   const p = pct(total);
-  box.innerHTML = `<b>${p === null ? "–" : p + "%"}</b> cumprido · <b>${total.previstas}</b> no total · <b>${total.realizadas}</b> Realizado · <b>${total.atrasadas}</b> Pendente · <b>${total.avencer}</b> Planejado`;
+  const sit = (document.getElementById("filtro-crono-situ") || {}).value || "todas";
+  box.innerHTML = `
+    <div class="indicator-card total clicavel kpi ${sit === "todas" ? "aberto" : ""}" data-sit="todas"><div class="value">${total.previstas}</div><div class="label">Ações previstas</div></div>
+    <div class="indicator-card concluida clicavel kpi ${sit === "realizada" ? "aberto" : ""}" data-sit="realizada"><div class="value">${total.realizadas}<span class="de"> de ${total.previstas}</span></div><div class="label">Realizadas</div></div>
+    <div class="indicator-card pend clicavel kpi ${sit === "atrasada" ? "aberto" : ""}" data-sit="atrasada"><div class="value">${total.atrasadas}</div><div class="label">Pendentes</div></div>
+    <div class="indicator-card andamento"><div class="value">${p === null ? "-" : p + "%"}</div><div class="label">Cumprido</div></div>`;
+  box.querySelectorAll(".kpi").forEach((k) =>
+    k.addEventListener("click", () => {
+      const sel = document.getElementById("filtro-crono-situ");
+      sel.value = sel.value === k.dataset.sit ? "todas" : k.dataset.sit;
+      renderCronograma();
+    })
+  );
 }
 
 function renderCronograma() {
@@ -212,9 +229,9 @@ function renderCronograma() {
           const nomeTipo = `${(TIPOS_CRONO.find((t) => t.tipo === i.tipo) || {}).icone || "📌"} ${escHtml(i.tipo)}`;
           return `<tr class="crono-linha${k === 0 ? " crono-1a" : ""}" data-link="${escHtml(i.link || "")}" title="Abrir no painel de ${escHtml(i.tipo)}">
             ${k === 0 ? `<td class="crono-mes" rowspan="${porMes[m].length}">${SIGLA_MES[Number(m.slice(5, 7)) - 1]}</td>` : ""}
-            <td class="crono-acao">${nomeTipo}</td>
+            <td class="crono-acao" title="${escHtml(DEFINICOES_TIPO[i.tipo] || "")}">${nomeTipo}</td>
             <td class="crono-desc">${escHtml(i.titulo)}${i.def ? ` <span class="crono-def">· ${escHtml(i.def)}</span>` : ""}${legal}</td>
-            <td class="crono-st">${ROTULO_SITU[i.situ]}</td>
+            <td class="crono-st"><span class="st-b st-b-${i.situ}">${ROTULO_SITU[i.situ]}</span></td>
             <td class="crono-dr">${i.dataReal ? formatarDataBR(i.dataReal) : ""}</td>
           </tr>`;
         })
@@ -231,6 +248,8 @@ function renderCronograma() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const defs = document.getElementById("crono-defs");
+  if (defs) defs.innerHTML = `<table class="crono-final" style="margin-top:8px;"><tbody>${TIPOS_CRONO.map((t) => `<tr><td style="width:230px;"><b>${t.icone} ${escHtml(t.tipo)}</b></td><td>${escHtml(DEFINICOES_TIPO[t.tipo] || "")}</td></tr>`).join("")}</tbody></table>`;
   ["filtro-crono-tipo", "filtro-crono-mes", "filtro-crono-situ", "filtro-crono-classif"].forEach((id) =>
     document.getElementById(id).addEventListener("change", (e) => {
       if (id === "filtro-crono-tipo") filtroTipoCrono = e.target.value;

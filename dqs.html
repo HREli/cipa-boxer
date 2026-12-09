@@ -18,8 +18,9 @@
   .anexo-item { display: flex; align-items: center; gap: 8px; font-size: .85rem; margin: 4px 0; }
   .linha-dqs { cursor: pointer; }
   .linha-dqs:hover td { background: #fff5f5; }
-  .st-planejado { background:#e0f2fe; color:#075985; } .st-realizado { background:#dcfce7; color:#166534; }
-  .st-pendente { background:#fde8e8; color:#8f0505; } .st-adiado { background:#fef3c7; color:#92400e; } .st-cancelado { background:#eceef1; color:#4b5563; } .st-atrasado { background:#fde8e8; color:#8f0505; }
+  .badge.st-planejado, .badge.st-realizado, .badge.st-pendente, .badge.st-atrasado, .badge.st-adiado, .badge.st-cancelado { background:transparent; padding:0; font-size:.9rem; }
+  .st-planejado { color:#6b7280; } .st-realizado { color:#15803d; font-weight:700; }
+  .st-pendente, .st-atrasado, .st-adiado { color:#c2410c; font-weight:700; } .st-cancelado { color:#b91c1c; font-weight:700; }
 </style>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#272626" />
@@ -74,6 +75,6 @@
 <script src="js/supabaseClient.js?v=2026110202"></script>
 <script src="js/cipa-comum.js?v=2026120903"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/dqs.js?v=2026120903"></script>
+<script src="js/dqs.js?v=2026120904"></script>
 </body>
 </html>

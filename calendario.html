@@ -163,6 +163,16 @@
   .crono-final .crono-def { color:#6b7280; }
   .crono-final .crono-legal { margin-top:3px; font-size:.78rem; color:#b91c1c; }
   .crono-final .crono-legal a { color:#b91c1c; }
+
+  /* Status: só a letra colorida */
+  .st-b { font-size:.9rem; font-weight:700; }
+  .st-b-realizada { color:#15803d; } .st-b-cancelada { color:#b91c1c; }
+  .st-b-atrasada { color:#c2410c; } .st-b-prevista { color:#6b7280; font-weight:400; }
+
+  .pt.prevista { background:#9ca3af; } .pt.atrasada { background:#c2410c; } .pt.cinza { background:#b91c1c; }
+  #meses.meses-cipa { display:block; }
+  .indicator-card.pend .value { color:#c2410c; } .indicator-card.obrig .value { color:#b91c1c; }
+  .crono-final .tag-remarcada { font-size:.72rem; background:#eceef1; color:#4b5563; border-radius:4px; padding:1px 6px; margin-left:4px; }
 </style>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#272626" />
@@ -198,13 +208,17 @@
   <div class="tabs">
     <button class="tab-btn active" data-tab="cronograma">📋 Cronograma geral</button>
     <button class="tab-btn" data-tab="reunioes">📅 Reuniões mensais</button>
-    <button class="tab-btn" data-tab="eventos">🗓️ Campanhas e eventos</button>
+    <button class="tab-btn" data-tab="eventos">🗓️ Painel de Ações</button>
     <button class="tab-btn" data-tab="investimento">💰 Investimento</button>
   </div>
 
   <!-- ABA CRONOGRAMA GERAL -->
   <section id="tab-cronograma" class="tab-content">
-    <div id="crono-resumo" class="crono-resumo-txt"></div>
+    <div id="crono-resumo" class="indicators" style="margin:0 0 6px;"></div>
+    <details class="crono-detalhes" style="margin-top:10px;">
+      <summary>ℹ️ O que é cada tipo de Ação</summary>
+      <div id="crono-defs"></div>
+    </details>
     <details class="crono-detalhes" style="margin-top:10px;">
       <summary>⚖️ Regra das ações obrigatórias (Lei 15.377/2026)</summary>
       <div id="crono-classif" class="classif-grid" style="margin-top:12px;"></div>
@@ -230,10 +244,10 @@
     <div class="row justify-between mb-16">
       <div class="indicators" id="resumo-ano" style="flex:1;margin:0;"></div>
       <div class="legenda-cal">
-        <span><i class="pt prevista"></i>Prevista</span>
-        <span><i class="pt realizada"></i>Realizada</span>
-        <span><i class="pt atrasada"></i>Sem ATA / não realizada</span>
-        <span><i class="pt cinza"></i>Cancelada / não necessária</span>
+        <span><i class="pt prevista"></i>Planejado</span>
+        <span><i class="pt realizada"></i>Realizado</span>
+        <span><i class="pt atrasada"></i>Pendente (sem ATA)</span>
+        <span><i class="pt cinza"></i>Cancelado</span>
       </div>
     </div>
     <p class="text-muted small" id="regra-reuniao"></p>
@@ -244,17 +258,18 @@
   <section id="tab-eventos" class="tab-content" style="display:none;">
     <div class="panel">
       <div class="row justify-between mb-16">
-        <h3 style="margin:0;">Painel de Ações: Campanhas e Eventos</h3>
+        <h3 style="margin:0;">Painel de Ações</h3>
         <div class="row">
           <button id="btn-gerar-dqs" class="btn btn-outline">Gerar DQS quinzenais</button>
           <button id="btn-novo-evento" class="btn btn-primary">+ Nova Ação</button>
         </div>
       </div>
-      <p class="text-muted small" style="margin-top:-6px;">Aqui se cadastram e editam as Ações dos tipos Campanha e Evento (e as demais que não têm painel próprio). O Cronograma apenas mostra o que está cadastrado nos painéis.</p>
+      <p class="text-muted small" style="margin-top:-6px;">Todas as Ações do cronograma. As de Campanha e Eleição da CIPA são editadas aqui; as demais (DQS, vacinação, reuniões, SIPAT, inspeções) abrem no painel do seu tipo, em "↗ Abrir".</p>
+      <div id="eventos-resumo" class="indicators" style="margin:0 0 14px;"></div>
       <div class="row mb-16">
         <div class="field" style="min-width:180px;"><label>Tipo</label>
           <select id="filtro-categoria"><option value="todas">Todas</option>
-            <option>Reunião Ordinária</option><option>Reunião Extraordinária</option><option>DQS</option><option>Evento</option><option>Campanha</option><option>SIPAT</option><option>Investigação de Acidentes</option><option>Inspeção de EPI / Ergonomia</option></select></div>
+            <option>Reunião Ordinária</option><option>Reunião Extraordinária</option><option>DQS</option><option>Eleição da CIPA</option><option>Campanha</option><option>SIPAT</option><option>Investigação de Acidentes</option><option>Inspeção de EPI / Ergonomia</option></select></div>
         <div class="field" style="min-width:180px;"><label>Período</label>
           <select id="filtro-periodo"><option value="gestao">Da gestão escolhida</option><option value="futuros">Daqui para frente</option><option value="todos">Todos</option></select></div>
         <div class="field" style="flex:1;min-width:200px;"><label>Buscar</label><input type="text" id="busca-evento" placeholder="Título, significado, responsável ou fornecedor..." /></div>
@@ -274,7 +289,7 @@
     <div class="row justify-between mb-16">
       <p class="text-muted small" style="margin:0;flex:1;">Custos lançados nas atividades da gestão escolhida (campo <b>Investimento</b> de cada atividade). Atividades canceladas não entram.</p>
       <div class="field" style="min-width:200px;"><label>Tipo</label>
-        <select id="filtro-invest-cat"><option value="todas">Todos</option><option>Reunião Ordinária</option><option>Reunião Extraordinária</option><option>DQS</option><option>Evento</option><option>Campanha</option><option>SIPAT</option><option>Investigação de Acidentes</option><option>Inspeção de EPI / Ergonomia</option></select></div>
+        <select id="filtro-invest-cat"><option value="todas">Todos</option><option>Reunião Ordinária</option><option>Reunião Extraordinária</option><option>DQS</option><option>Eleição da CIPA</option><option>Campanha</option><option>SIPAT</option><option>Investigação de Acidentes</option><option>Inspeção de EPI / Ergonomia</option></select></div>
     </div>
     <div id="invest-painel"></div>
   </section>
@@ -282,10 +297,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/supabaseClient.js?v=2026110201"></script>
-<script src="js/cipa-comum.js?v=2026120903"></script>
+<script src="js/cipa-comum.js?v=2026120907"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/investimento.js?v=2026120903"></script>
-<script src="js/calendario.js?v=2026120904"></script>
-<script src="js/cronograma.js?v=2026120902"></script>
+<script src="js/investimento.js?v=2026120907"></script>
+<script src="js/calendario.js?v=2026120909"></script>
+<script src="js/cronograma.js?v=2026120909"></script>
 </body>
 </html>

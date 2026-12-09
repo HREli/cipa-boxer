@@ -9,7 +9,7 @@ let presencasPorAta = new Map();
 let eventosCal = [];
 let filtroSituacaoMes = "todas";
 
-const CATEGORIAS_EVENTO = ["Reunião Ordinária", "Reunião Extraordinária", "DQS", "Evento", "Campanha", "SIPAT", "Investigação de Acidentes", "Inspeção de EPI / Ergonomia"];
+const CATEGORIAS_EVENTO = ["Reunião Ordinária", "Reunião Extraordinária", "DQS", "Eleição da CIPA", "Campanha", "SIPAT", "Investigação de Acidentes", "Inspeção de EPI / Ergonomia"];
 const classeCategoria = (c) => "cat-" + String(c).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 // valor gravado -> nome na tela
 const ROTULO_SIT_EV = { Prevista: "Planejado", Realizada: "Realizado", Pendente: "Pendente", Cancelada: "Cancelado" };
@@ -140,7 +140,7 @@ function renderReunioes() {
   resumo.innerHTML = `
     <div class="indicator-card total clicavel kpi ${filtroSituacaoMes === "todas" ? "aberto" : ""}" data-sit="todas"><div class="value">${validos.length}</div><div class="label">Reuniões previstas</div></div>
     <div class="indicator-card concluida clicavel kpi ${filtroSituacaoMes === "realizada" ? "aberto" : ""}" data-sit="realizada"><div class="value">${realizadas.length}<span class="de"> de ${validos.length}</span></div><div class="label">Realizadas</div></div>
-    <div class="indicator-card atrasada clicavel kpi ${filtroSituacaoMes === "atrasada" ? "aberto" : ""}" data-sit="atrasada"><div class="value">${atrasadas.length}</div><div class="label">Sem ATA / não realizadas</div></div>
+    <div class="indicator-card pend clicavel kpi ${filtroSituacaoMes === "atrasada" ? "aberto" : ""}" data-sit="atrasada"><div class="value">${atrasadas.length}</div><div class="label">Pendentes (sem ATA)</div></div>
     <div class="indicator-card andamento"><div class="value">${tot ? Math.round((pres / tot) * 100) + "%" : "-"}</div><div class="label">Presença média</div></div>`;
   resumo.querySelectorAll(".kpi").forEach((k) =>
     k.addEventListener("click", () => {
@@ -151,9 +151,52 @@ function renderReunioes() {
 
   const mostrar = filtroSituacaoMes === "todas" ? meses : meses.filter((m) => m.situ === filtroSituacaoMes);
   const mesAtual = hojeISOLocal().slice(0, 7);
-  box.innerHTML = mostrar.map((m) => cartaoMes(m, mesAtual)).join("") || '<div class="panel empty-state">Nenhuma reunião nesta situação.</div>';
+  box.innerHTML = mostrar.length ? tabelaReunioes(mostrar, mesAtual) : '<div class="panel empty-state">Nenhuma reunião nesta situação.</div>';
   box.querySelectorAll(".num-pres").forEach((b) => b.addEventListener("click", () => abrirNomes(b)));
   box.querySelectorAll(".btn-editar-ag").forEach((b) => b.addEventListener("click", () => abrirFormAgenda(b.dataset.mes)));
+}
+
+function tabelaReunioes(lista, mesAtual) {
+  const SIGLAS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+  const linhas = lista
+    .map((m) => {
+      const d = dataDeISO(m.mes);
+      const chave = m.situ === "cinza" ? "cancelada" : m.situ;
+      const rot = m.situ === "cinza" ? (m.foraDoMandato ? "Fora do mandato" : /cancel/i.test(m.ag && m.ag.situacao) ? "Cancelado" : (m.ag && m.ag.situacao) || "Cancelado") : { prevista: "Planejado", realizada: "Realizado", atrasada: "Pendente" }[m.situ];
+      const quando = m.foraDoMandato
+        ? `Data padrão (${formatarDataBR(m.padrao)}) fora do período da gestão`
+        : `${formatarDataBR(m.data)} · ${DIAS_SEMANA[dataDeISO(m.data).getDay()]}${m.hora ? " às " + escHtml(m.hora) : ""}${m.local ? " · " + escHtml(m.local) : ""}`;
+      const remarcada = m.ag && m.ag.data && m.ag.data !== m.padrao ? ' <span class="tag-remarcada">remarcada</span>' : "";
+      let pres = "";
+      if (m.ata) {
+        const r = resumoPresenca(m.ata);
+        const alvo = `pl-${m.ata.id}`;
+        pres = `<div class="pres-nums" style="margin-top:6px;">
+          <button class="num-pres ok" data-ata="${m.ata.id}" data-modo="presentes" data-alvo="${alvo}"><b>${r.presentes.length}</b> presentes ▾</button>
+          <button class="num-pres ${r.ausentes.length ? "falta" : ""}" data-ata="${m.ata.id}" data-modo="ausentes" data-alvo="${alvo}"><b>${r.ausentes.length}</b> ausentes ▾</button>
+          ${m.ata.arquivo_assinado_url ? `<a class="badge badge-ok" href="${escHtml(m.ata.arquivo_assinado_url)}" target="_blank" rel="noopener">ATA assinada</a>` : '<span class="badge badge-warn">Aguardando ATA assinada</span>'}
+        </div><div class="pres-lista" id="${alvo}" style="display:none;"></div>`;
+      }
+      const botoes = [];
+      if (m.ata) botoes.push(`<a class="btn-mini" href="reuniao.html?ata=${m.ata.id}">Ver ATA</a>`);
+      else if (acesso.editor && m.situ !== "cinza") botoes.push(`<a class="btn-mini" href="reuniao.html?data=${m.data}">Registrar ATA</a>`);
+      botoes.push(`<button class="btn-mini btn-editar-ag" data-mes="${m.mes}" title="Remarcar ou marcar exceção">✏️</button>`);
+      const dataReal = m.ata ? formatarDataBR(m.ata.data_reuniao) : m.ag && m.ag.situacao === "Realizada" ? formatarDataBR(m.data) : "";
+      const nl = 1 + m.extras.length;
+      let h = `<tr class="crono-1a">
+        <td class="crono-mes" rowspan="${nl}">${SIGLAS[d.getMonth()]}</td>
+        <td class="crono-acao">📅 Reunião Ordinária</td>
+        <td class="crono-desc">${quando}${remarcada}${m.ag && m.ag.observacao ? `<div class="crono-def">${escHtml(m.ag.observacao)}</div>` : ""}${pres}</td>
+        <td class="crono-st"><span class="st-b st-b-${chave}">${escHtml(rot)}</span></td>
+        <td class="crono-dr">${dataReal}</td>
+        <td style="white-space:nowrap;text-align:center;">${botoes.join(" ")}</td></tr>`;
+      m.extras.forEach((a) => {
+        h += `<tr><td class="crono-acao">⚡ Reunião Extraordinária</td><td class="crono-desc">${formatarDataBR(a.data_reuniao)} · ${DIAS_SEMANA[dataDeISO(a.data_reuniao).getDay()]}</td><td class="crono-st"><span class="st-b st-b-realizada">Realizado</span></td><td class="crono-dr">${formatarDataBR(a.data_reuniao)}</td><td style="text-align:center;"><a class="btn-mini" href="reuniao.html?ata=${a.id}">Ver ATA</a></td></tr>`;
+      });
+      return h;
+    })
+    .join("");
+  return `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:70px;">Mês</th><th style="width:190px;">Ação</th><th>Descrição / Definição</th><th style="width:120px;">Status</th><th style="width:130px;">Data realização</th><th style="width:150px;"></th></tr></thead><tbody>${linhas}</tbody></table></div>`;
 }
 
 function cartaoMes(m, mesAtual) {
@@ -283,15 +326,36 @@ function renderEventos() {
     if (busca && !normalizarNome([e.titulo, e.significado, e.responsavel, e.apoio, e.fornecedor].join(" ")).includes(busca)) return false;
     return true;
   });
-  document.getElementById("eventos-empty").style.display = lista.length ? "none" : "block";
+  // demais Ações do cronograma (DQS, vacinação, reuniões, SIPAT, inspeções, eleição): só abrem no painel do seu tipo
+  const outros = (typeof itensCronograma === "function" ? itensCronograma() : []).filter(
+    (i) =>
+      !String(i.link || "").startsWith("calendario.html?ev=") &&
+      (cat === "todas" || i.tipo === cat) &&
+      (per !== "futuros" || (i.fim || i.data) >= hoje) &&
+      (!busca || normalizarNome(i.titulo + " " + (i.def || "")).includes(busca))
+  );
+  document.getElementById("eventos-empty").style.display = lista.length || outros.length ? "none" : "block";
   const tbody = document.getElementById("tabela-eventos-body");
-  tbody.innerHTML = lista
-    .map((e) => {
+  const linhasOutros = outros.map((i) => {
+    const cl = i.classif;
+    return { d: i.data, s: i.situ, o: cl === "Obrigatória", h: `<tr class="${i.situ === "atrasada" ? "evento-passado" : ""}">
+        <td style="white-space:nowrap;"><b>${formatarDataBR(i.data)}</b><div class="small text-muted">${DIAS_SEMANA[dataDeISO(i.data).getDay()]}</div></td>
+        <td><span class="badge ${classeCategoria(i.tipo)}">${escHtml(i.tipo)}</span></td>
+        <td><b>${escHtml(i.titulo)}</b></td>
+        <td class="small text-muted">${escHtml(i.def || "")}</td>
+        <td style="text-align:center;">${cl === "Obrigatória" ? '<b style="color:#b91c1c;">Obrigatória</b>' : cl ? "Não obrigatória" : '<span class="text-muted">—</span>'}${cl === "Obrigatória" && i.baseLegal ? `<div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(i.baseLegal)}</div>` : ""}</td>
+        <td style="text-align:center;white-space:nowrap;"><span class="st-b st-b-${i.situ}">${ROTULO_SITU[i.situ]}</span></td>
+        <td style="white-space:nowrap;"><a class="btn-mini" href="${escHtml(i.link || "#")}" title="Abrir no painel de ${escHtml(i.tipo)}">↗ Abrir</a></td>
+      </tr>` };
+  });
+  const linhasEv = lista.map((e) => {
+    {
       const passado = (e.data_fim || e.data_inicio) < hoje;
       const periodo = e.data_fim && e.data_fim !== e.data_inicio ? `${formatarDataBR(e.data_inicio)} a ${formatarDataBR(e.data_fim)}` : formatarDataBR(e.data_inicio);
       const cl = classifDe(e);
-      const st = ROTULO_SIT_EV[e.situacao || "Prevista"] || "Planejado";
-      return `<tr class="${passado ? "evento-passado" : ""}">
+      const sk = e.situacao === "Realizada" ? "realizada" : e.situacao === "Cancelada" ? "cancelada" : e.situacao === "Pendente" || passado ? "atrasada" : "prevista";
+      const st = `<span class="st-b st-b-${sk}">${{ realizada: "Realizado", cancelada: "Cancelado", atrasada: "Pendente", prevista: "Planejado" }[sk]}</span>`;
+      return { d: e.data_inicio, s: sk, o: cl === "Obrigatória", h: `<tr class="${passado ? "evento-passado" : ""}">
         <td style="white-space:nowrap;"><b>${periodo}</b><div class="small text-muted">${DIAS_SEMANA[dataDeISO(e.data_inicio).getDay()]}</div></td>
         <td><span class="badge ${classeCategoria(e.categoria)}">${escHtml(e.categoria)}</span></td>
         <td><b>${escHtml(partesTitulo(e).titulo)}</b></td>
@@ -299,9 +363,21 @@ function renderEventos() {
         <td style="text-align:center;">${cl === "Obrigatória" ? '<b style="color:#b91c1c;">Obrigatória</b>' : cl ? "Não obrigatória" : '<span class="text-muted">—</span>'}${cl === "Obrigatória" && e.base_legal ? `<div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(e.base_legal)}</div>` : ""}</td>
         <td style="text-align:center;white-space:nowrap;">${st}</td>
         <td style="white-space:nowrap;"><button class="btn-mini btn-editar-ev" data-id="${e.id}" title="Editar">✏️</button> <button class="btn-mini btn-excluir-ev" data-id="${e.id}" title="Excluir">🗑️</button></td>
-      </tr>`;
-    })
-    .join("");
+      </tr>` };
+    }
+  });
+  const todasLinhas = [...linhasEv, ...linhasOutros];
+  const resumoEv = document.getElementById("eventos-resumo");
+  if (resumoEv) {
+    const val = todasLinhas.filter((x) => x.s !== "cancelada");
+    const re = val.filter((x) => x.s === "realizada").length;
+    resumoEv.innerHTML = `
+      <div class="indicator-card total"><div class="value">${val.length}</div><div class="label">Ações listadas</div></div>
+      <div class="indicator-card concluida"><div class="value">${re}<span class="de"> de ${val.length}</span></div><div class="label">Realizadas</div></div>
+      <div class="indicator-card pend"><div class="value">${val.filter((x) => x.s === "atrasada").length}</div><div class="label">Pendentes</div></div>
+      <div class="indicator-card obrig"><div class="value">${val.filter((x) => x.o).length}</div><div class="label">Obrigatórias</div></div>`;
+  }
+  tbody.innerHTML = todasLinhas.sort((a, b) => String(a.d).localeCompare(String(b.d))).map((x) => x.h).join("");
   tbody.querySelectorAll(".btn-editar-ev").forEach((b) => b.addEventListener("click", () => abrirFormEvento(b.dataset.id)));
   tbody.querySelectorAll(".btn-excluir-ev").forEach((b) =>
     b.addEventListener("click", async () => {
@@ -328,7 +404,8 @@ async function abrirFormEvento(id) {
     `${dl}<div class="form-grid">
       <div class="field field-full"><label>Título da Ação *</label><input type="text" id="ev-titulo" value="${escHtml(pt.titulo || "")}" placeholder="Ex.: Janeiro Branco" /></div>
       <div class="field field-full"><label>Definição da Ação</label><textarea id="ev-sig" rows="2" placeholder="Uma ou duas frases sobre o que é a ação">${escHtml(pt.sig || "")}</textarea></div>
-      <div class="field"><label>Tipo</label><select id="ev-cat">${opcoesLista(CATEGORIAS_EVENTO, e.categoria)}</select></div>
+      <div class="field"><label>Tipo</label><select id="ev-cat">${opcoesLista(CATEGORIAS_EVENTO, e.categoria)}</select>
+        <div class="small text-muted" id="ev-cat-def">${escHtml(DEFINICOES_TIPO[e.categoria] || "")}</div></div>
       <div class="field"><label>Classificação</label><select id="ev-classif">${CLASSIF_OPCOES.map((c) => `<option value="${c}" ${classifDe(e) === c ? "selected" : ""}>${c === "Obrigatória" ? "Obrigatória (Lei 15.377/2026)" : c}</option>`).join("")}</select>
         <div class="small text-muted">Obrigatória: vacinação oficial, HPV e cânceres de mama, colo do útero e próstata.</div></div>
       <div class="field"><label>Situação</label><select id="ev-sit">${["Prevista", "Realizada", "Pendente", "Cancelada"].map((v) => `<option value="${v}" ${sit === v ? "selected" : ""}>${ROTULO_SIT_EV[v]}</option>`).join("")}</select></div>
@@ -354,6 +431,8 @@ async function abrirFormEvento(id) {
     860
   );
   const lerPlano = montarEditor(modal.querySelector("#ev-plano"), planoInicial);
+  const selCat = modal.querySelector("#ev-cat");
+  selCat.addEventListener("change", () => { modal.querySelector("#ev-cat-def").textContent = DEFINICOES_TIPO[selCat.value] || ""; });
   const selCl = modal.querySelector("#ev-classif"), inBase = modal.querySelector("#ev-base");
   const ajBase = () => { if (selCl.value === "Obrigatória" && !inBase.value.trim()) inBase.value = BASE_LEGAL_PADRAO; };
   selCl.addEventListener("change", ajBase);

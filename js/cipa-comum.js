@@ -244,3 +244,15 @@ function ligarClassifAuto(modal, ids) {
   };
   ids.campos.forEach((i) => { const el = modal.querySelector("#" + i); if (el) { el.addEventListener("input", aplicar); el.addEventListener("change", aplicar); } });
 }
+
+// ---------------- O que é cada tipo de Ação ----------------
+const DEFINICOES_TIPO = {
+  "Reunião Ordinária": "Reunião mensal da CIPA, na data prevista pela gestão.",
+  "Reunião Extraordinária": "Reunião fora da data fixa, convocada por um motivo específico, como um acidente grave.",
+  "DQS": "Diálogo de Segurança: conversa curta com os colaboradores sobre um tema, com roteiro e registro do que foi feito.",
+  "Eleição da CIPA": "Processo eleitoral da nova gestão: convocação, inscrição, votação, apuração e posse (NR-5).",
+  "Campanha": "Ação de conscientização sobre um tema de saúde e segurança, com material de divulgação (laço, folder). Pode ser obrigatória (Lei 15.377/2026) ou não. A SIPAT tem tipo próprio.",
+  "SIPAT": "Semana Interna de Prevenção de Acidentes do Trabalho, promovida pela CIPA uma vez por ano (NR-5).",
+  "Investigação de Acidentes": "Apuração das causas de um acidente ou quase acidente, com plano de ação para evitar que se repita.",
+  "Inspeção de EPI / Ergonomia": "Verificação dos EPIs e das condições ergonômicas nos setores.",
+};

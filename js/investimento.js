@@ -167,7 +167,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // ---------------- Classificação: Obrigatória (Lei 15.377/2026) x Complementar ----------------
 const CLASSIF_OPCOES = ["Obrigatória", "Não obrigatória"];
-const CATS_CAMPANHA = ["Campanha", "DQS", "Evento"];
+const CATS_CAMPANHA = ["Campanha", "DQS"];
 // Sugere quando não foi escolhida: temas de vacinação, HPV e cânceres de mama, colo do útero e próstata = obrigatória
 function classifSugerida(e) {
   const texto = [e.titulo, e.significado].join(" ");
