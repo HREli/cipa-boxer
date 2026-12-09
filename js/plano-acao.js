@@ -20,13 +20,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("nova-tema").innerHTML = opcoesLista(TEMAS_ACAO, "Outros");
   document.getElementById("nova-prioridade").innerHTML = opcoesLista(PRIORIDADES, "Média");
-  document.getElementById("filtro-origem").innerHTML = '<option value="todas">Todas</option>' + opcoesLista(ORIGENS_ACAO);
-  document.getElementById("filtro-tema").innerHTML = '<option value="todas">Todos</option>' + opcoesLista(TEMAS_ACAO);
+    document.getElementById("filtro-tema").innerHTML = '<option value="todas">Todos</option>' + opcoesLista(TEMAS_ACAO);
   document.getElementById("filtro-prioridade").innerHTML = '<option value="todas">Todas</option>' + opcoesLista(PRIORIDADES);
 
   document.getElementById("btn-add-manual").addEventListener("click", adicionarAcaoManual);
   document.getElementById("btn-export-plano-pdf").addEventListener("click", exportarPlanoPDF);
-  ["filtro-status", "filtro-origem", "filtro-tema", "filtro-prioridade", "ordenar-por"].forEach((id) =>
+  ["filtro-status", "filtro-tema", "filtro-prioridade", "ordenar-por"].forEach((id) =>
     document.getElementById(id).addEventListener("change", renderTabelaAcoes)
   );
   document.getElementById("busca-acao").addEventListener("input", renderTabelaAcoes);
@@ -90,13 +89,13 @@ function renderIndicadores(lista) {
   renderPainel(lista);
 }
 
-function filtrarPor(status, busca = "", origem = "todas", manterPrazo = false) {
+function filtrarPor(status, busca = "", tema = "todas", manterPrazo = false) {
   if (!manterPrazo) filtroPrazo = null;
   document.getElementById("filtro-status").value = status;
   document.getElementById("busca-acao").value = busca;
-  document.getElementById("filtro-origem").value = origem;
+  document.getElementById("filtro-tema").value = tema;
   renderTabelaAcoes();
-  document.querySelectorAll(".kpi").forEach((k) => k.classList.toggle("aberto", k.dataset.status === status && !busca && origem === "todas"));
+  document.querySelectorAll(".kpi").forEach((k) => k.classList.toggle("aberto", k.dataset.status === status && !busca && tema === "todas"));
   document.getElementById("painel-tabela").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -187,16 +186,15 @@ function renderPainel(lista) {
     : '<div class="empty-state small">Sem ações.</div>';
   document.querySelectorAll("#por-responsavel .barra-linha").forEach((el) => el.addEventListener("click", () => filtrarPor("todas", el.dataset.busca)));
 
-  const porOrigem = agrupar(lista, (a) => a.origem);
-  document.getElementById("por-origem").innerHTML = porOrigem.length ? barrasEmpilhadas(porOrigem, (g) => `data-origem="${escHtml(g.nome)}"`) : '<div class="empty-state small">Sem ações.</div>';
-  document.querySelectorAll("#por-origem .barra-linha").forEach((el) => el.addEventListener("click", () => filtrarPor("todas", "", el.dataset.origem)));
+  const porTema = agrupar(lista, (a) => a.tema || "Sem tema").sort((x, y) => ordemTema(x.nome) - ordemTema(y.nome));
+  document.getElementById("por-tema").innerHTML = porTema.length ? barrasEmpilhadas(porTema, (g) => `data-tema="${escHtml(g.nome)}"`) : '<div class="empty-state small">Sem ações.</div>';
+  document.querySelectorAll("#por-tema .barra-linha").forEach((el) => el.addEventListener("click", () => filtrarPor("todas", "", el.dataset.tema)));
 }
 
 // ---------------- Filtro + ordenação ----------------
 function obterListaFiltradaOrdenada() {
   const v = (id) => document.getElementById(id).value;
   const filtroStatus = v("filtro-status");
-  const filtroOrigem = v("filtro-origem");
   const filtroTema = v("filtro-tema");
   const filtroPrio = v("filtro-prioridade");
   const ordenarPor = v("ordenar-por");
@@ -215,7 +213,6 @@ function obterListaFiltradaOrdenada() {
       return filtroPrazo === "vencidas" ? d < 0 : filtroPrazo === "7" ? d >= 0 && d <= 7 : filtroPrazo === "30" ? d > 7 && d <= 30 : d > 30;
     });
   }
-  if (filtroOrigem !== "todas") lista = lista.filter((a) => a.origem === filtroOrigem);
   if (filtroStatus !== "todas") lista = lista.filter((a) => a.status === filtroStatus);
   if (filtroTema !== "todas") lista = lista.filter((a) => a.tema === filtroTema);
   if (filtroPrio !== "todas") lista = lista.filter((a) => (a.prioridade || "Média") === filtroPrio);
@@ -242,11 +239,9 @@ function origemInfo(a) {
   if (a.acidente_id) return { rotulo: "Acidente", href: "acidentes.html?acidente=" + encodeURIComponent(a.acidente_id) };
   return null;
 }
-function badgeOrigem(a) {
-  let html = `<span class="badge badge-muted">${escHtml(a.origem)}</span>`;
+function linkOrigem(a) {
   const o = origemInfo(a);
-  if (o) html += `<a class="link-origem" href="${o.href}">↗ ver ${escHtml(o.rotulo.toLowerCase())}</a>`;
-  return html;
+  return o ? `<a class="link-origem" href="${o.href}">↗ ver ${escHtml(o.rotulo.toLowerCase())}</a>` : "";
 }
 function prioClasse(p) {
   return "prio-" + String(p || "Média").replace("é", "e");
@@ -273,50 +268,67 @@ function renderTabelaAcoes() {
       const n = lista.filter((x) => x.tema === temaAtual).length;
       const tr = document.createElement("tr");
       tr.className = "linha-tema";
-      tr.innerHTML = `<td colspan="8"><div class="tema-cab">${escHtml(temaAtual || "Sem tema")} · ${n}</div></td>`;
+      tr.innerHTML = `<td colspan="7"><div class="tema-cab">${escHtml(temaAtual || "Sem tema")} · ${n}</div></td>`;
       tbody.appendChild(tr);
     }
     const tr = document.createElement("tr");
+    const pr = a.prioridade || "Média";
     tr.innerHTML = `
       <td class="col-desc">
-        <select class="campo-inline sel-tema tema-${ordemTema(a.tema)}" data-id="${a.id}" data-campo="tema" title="Tema">${opcoesLista(TEMAS_ACAO, a.tema)}</select>
-        <textarea class="campo-inline campo-desc" data-id="${a.id}" data-campo="descricao" rows="1">${escHtml(a.descricao)}</textarea>
-        <div class="campo-extra"><span title="Local">📍</span><textarea class="campo-inline" data-id="${a.id}" data-campo="local" rows="1" placeholder="Local">${escHtml(a.local)}</textarea></div>
-        <div class="campo-extra"><span title="Observação">📝</span><textarea class="campo-inline" data-id="${a.id}" data-campo="observacao" rows="1" placeholder="Observação">${escHtml(a.observacao)}</textarea></div>
+        ${agruparTema ? "" : `<span class="acao-tema">${escHtml(a.tema || "Sem tema")}</span>`}
+        <div class="acao-desc">${escHtml(a.descricao)}</div>
+        ${a.local ? `<div class="acao-sub">📍 ${escHtml(a.local)}</div>` : ""}
+        ${a.observacao ? `<div class="acao-sub">📝 ${escHtml(a.observacao)}</div>` : ""}
+        ${linkOrigem(a)}
       </td>
-      <td class="col-resp"><textarea class="campo-inline campo-resp" data-id="${a.id}" data-campo="responsavel" rows="1" title="${escHtml(a.responsavel)}">${escHtml(a.responsavel)}</textarea></td>
-      <td><input type="date" class="campo-inline" data-id="${a.id}" data-campo="prazo" value="${a.prazo || ""}" style="border:none;background:transparent;" /></td>
-      <td><input type="date" class="campo-inline" data-id="${a.id}" data-campo="data_conclusao" value="${a.data_conclusao || ""}" style="border:none;background:transparent;" /></td>
-      <td><select class="campo-inline sel-prio ${prioClasse(a.prioridade)}" data-id="${a.id}" data-campo="prioridade" title="Prioridade">${opcoesLista(PRIORIDADES, a.prioridade || "Média")}</select></td>
+      <td>${escHtml(a.responsavel || "—")}</td>
+      <td>${formatarDataBR(a.prazo)}</td>
+      <td>${a.data_conclusao ? formatarDataBR(a.data_conclusao) : "—"}</td>
+      <td><span class="prio-txt ${prioClasse(pr)}">${escHtml(pr)}</span></td>
       <td>${badgeStatus(a.status)}</td>
-      <td>${badgeOrigem(a)}</td>
-      <td><button class="btn btn-secondary btn-excluir-acao" data-id="${a.id}">🗑️</button></td>
+      <td>${acesso.editor ? `<button class="btn btn-secondary btn-editar-acao" data-id="${a.id}" title="Editar">✏️</button> <button class="btn btn-secondary btn-excluir-acao" data-id="${a.id}" title="Excluir">🗑️</button>` : ""}</td>
     `;
     tbody.appendChild(tr);
   });
 
-  // Ajusta a altura das caixas de texto ao conteúdo (nada fica cortado)
-  const autoAltura = (el) => {
-    el.style.height = "auto";
-    el.style.height = el.scrollHeight + "px";
-  };
-  tbody.querySelectorAll("textarea.campo-inline").forEach((t) => {
-    autoAltura(t);
-    t.addEventListener("input", () => autoAltura(t));
-    t.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        t.blur();
-      }
-    });
-  });
-  tbody.querySelectorAll(".campo-inline").forEach((input) => {
-    input.addEventListener("change", (e) => atualizarCampoAcao(e.target.dataset.id, e.target.dataset.campo, e.target.value));
-  });
+  tbody.querySelectorAll(".btn-editar-acao").forEach((btn) => btn.addEventListener("click", () => abrirEdicaoAcao(btn.dataset.id)));
   tbody.querySelectorAll(".btn-excluir-acao").forEach((btn) => btn.addEventListener("click", () => excluirAcao(btn.dataset.id)));
 }
 
-// ---------------- Edição direta na tabela ----------------
+// ---------------- Edição (formulário) ----------------
+function abrirEdicaoAcao(id) {
+  const a = acoesCache.find((x) => x.id === id);
+  if (!a || !acesso.editor) return;
+  const modal = abrirModalHtml(
+    "Editar Ação do Plano",
+    `<div class="form-grid">
+      <div class="field field-full"><label>Descrição da Ação *</label><textarea id="pa-desc" rows="3">${escHtml(a.descricao)}</textarea></div>
+      <div class="field"><label>Categoria (tema)</label><select id="pa-tema">${opcoesLista(TEMAS_ACAO, a.tema || "Outros")}</select></div>
+      <div class="field"><label>Prioridade</label><select id="pa-prio">${opcoesLista(PRIORIDADES, a.prioridade || "Média")}</select></div>
+      <div class="field"><label>Responsável</label><input type="text" id="pa-resp" list="lista-membros-plano" value="${escHtml(a.responsavel || "")}" /></div>
+      <div class="field"><label>Prazo</label><input type="date" id="pa-prazo" value="${a.prazo || ""}" /></div>
+      <div class="field"><label>Data de conclusão</label><input type="date" id="pa-concl" value="${a.data_conclusao || ""}" /></div>
+      <div class="field"><label>Local</label><input type="text" id="pa-local" value="${escHtml(a.local || "")}" /></div>
+      <div class="field field-full"><label>Observação</label><textarea id="pa-obs" rows="2">${escHtml(a.observacao || "")}</textarea></div>
+    </div>
+    <div class="row mt-16"><button class="btn btn-primary" id="pa-salvar">Salvar</button><button class="btn btn-outline" id="pa-cancelar">Cancelar</button></div>`,
+    640
+  );
+  modal.querySelector("#pa-cancelar").onclick = fecharModalHtml;
+  modal.querySelector("#pa-salvar").onclick = async () => {
+    const v = (i) => modal.querySelector(i).value.trim();
+    if (!v("#pa-desc")) return showToast("A descrição não pode ficar vazia.", "error");
+    const novo = { descricao: v("#pa-desc"), tema: v("#pa-tema"), prioridade: v("#pa-prio"), responsavel: v("#pa-resp") || null, prazo: v("#pa-prazo") || null, data_conclusao: v("#pa-concl") || null, local: v("#pa-local") || null, observacao: v("#pa-obs") || null };
+    novo.status = statusAcao({ ...a, ...novo });
+    const { error } = await supabaseClient.from("cipa_acoes").update({ ...novo, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) return showToast("Erro ao salvar: " + error.message, "error");
+    fecharModalHtml();
+    showToast("Ação atualizada!", "success");
+    carregarAcoes();
+  };
+}
+
+// ---------------- Edição direta na tabela (não usada mais) ----------------
 async function atualizarCampoAcao(id, campo, valor) {
   try {
     const acao = acoesCache.find((a) => a.id === id);
@@ -405,7 +417,7 @@ async function exportarPlanoPDF() {
 
   doc.autoTable({
     startY: y,
-    head: [["Tema", "Descrição", "Local", "Responsável", "Prioridade", "Prazo", "Conclusão", "Status", "Origem"]],
+    head: [["Tema", "Descrição", "Local", "Responsável", "Prioridade", "Prazo", "Conclusão", "Status"]],
     body: lista.map((a) => [
       a.tema || "",
       a.descricao + (a.observacao ? "\nObs.: " + a.observacao : ""),
@@ -415,7 +427,6 @@ async function exportarPlanoPDF() {
       formatarDataBR(a.prazo),
       formatarDataBR(a.data_conclusao),
       a.status,
-      a.origem,
     ]),
     styles: { fontSize: 8 },
     headStyles: CORES_TABELA_PDF,

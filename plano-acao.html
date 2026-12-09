@@ -17,8 +17,11 @@
   select.sel-prio.prio-Alta { color: var(--danger); }
   select.sel-prio.prio-Baixa { color: var(--text-muted); }
   select.sel-prio.prio-Media { color: #92400e; }
-  #tabela-acoes-body td:nth-child(7) { min-width: 120px; font-size: .74rem; }
-  #tabela-acoes-body td:nth-child(7) .badge { white-space: normal; }
+    .acao-tema { display:inline-block; font-size:.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.03em; color:var(--text-muted); margin-bottom:2px; }
+  .acao-desc { font-weight:600; }
+  .acao-sub { font-size:.76rem; color:var(--text-muted); margin-top:2px; }
+  .prio-txt { font-size:.76rem; font-weight:700; }
+  .prio-txt.prio-Alta { color:var(--danger); } .prio-txt.prio-Media { color:#92400e; } .prio-txt.prio-Baixa { color:var(--text-muted); }
   tr.linha-tema td { background: #fff7f7; padding: 0 !important; }
   tr.linha-tema .tema-cab { margin: 0; padding: 8px 10px; border-bottom: 1px solid #f3c9c9; }
   .link-origem { font-size: .72rem; color: var(--brand-red); font-weight: 700; display: block; margin-top: 3px; }
@@ -81,8 +84,8 @@
       <div id="por-responsavel" class="barras"></div>
     </div>
     <div class="panel dash-card">
-      <h3>Por origem</h3>
-      <div id="por-origem" class="barras"></div>
+      <h3>Por categoria (tema)</h3>
+      <div id="por-tema" class="barras"></div>
     </div>
   </div>
 
@@ -142,10 +145,6 @@
           <option value="Concluída">Concluída</option>
         </select>
       </div>
-      <div class="field" style="min-width:160px;">
-        <label>Origem</label>
-        <select id="filtro-origem"></select>
-      </div>
       <div class="field" style="min-width:200px;">
         <label>Tema</label>
         <select id="filtro-tema"></select>
@@ -174,14 +173,13 @@
       <table>
         <thead>
           <tr>
-            <th>Descrição</th>
+            <th>Categoria / Ação</th>
             <th>Responsável</th>
             <th>Prazo</th>
             <th>Conclusão</th>
             <th>Prioridade</th>
             <th>Status</th>
-            <th>Origem</th>
-            <th></th>
+            <th style="width:90px;"></th>
           </tr>
         </thead>
         <tbody id="tabela-acoes-body"></tbody>
@@ -197,6 +195,6 @@
 <script src="js/supabaseClient.js?v=2026110201"></script>
 <script src="js/cipa-comum.js?v=2026110201"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/plano-acao.js?v=2026110201"></script>
+<script src="js/plano-acao.js?v=2026120912"></script>
 </body>
 </html>
