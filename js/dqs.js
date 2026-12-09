@@ -54,7 +54,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (idVac) document.querySelector('.tab-btn[data-tab="vacinacao"]').click();
       $("filtro-ano").value = String(r.ano);
       render();
-      idDqs ? abrirDqs(idDqs) : abrirVac(idVac);
+      idDqs ? abrirDqs(idDqs) : q.get("dup") ? abrirVac(null, idVac) : abrirVac(idVac);
     }
   }
 });
@@ -304,13 +304,16 @@ function abrirDqs(id) {
 }
 
 // ---------- Ficha da vacinação ----------
-function abrirVac(id) {
+function abrirVac(id, copiaDe) {
   const novo = !id;
-  const r = id ? listaVac.find((x) => x.id === id) : { ano: Number($("filtro-ano").value), status: "Planejado", anexos: [] };
+  const o = copiaDe ? listaVac.find((x) => x.id === copiaDe) : null;
+  const r = o
+    ? { ...o, id: undefined, data_prevista: null, data_realizada: null, status: "Planejado", como_foi_feito: null, situacao: null, anexos: [] }
+    : id ? listaVac.find((x) => x.id === id) : { ano: Number($("filtro-ano").value), status: "Planejado", anexos: [] };
   if (!r) return;
   const anexos = Array.isArray(r.anexos) ? [...r.anexos] : [];
   const modal = abrirModalHtml(
-    novo ? "Novo item de vacinação" : escHtml(r.tema),
+    o ? "Duplicar campanha (confira a data)" : novo ? "Novo item de vacinação" : escHtml(r.tema),
     `${datalist()}
     <div class="secao-ficha" style="border:0;margin-top:0;padding-top:0;"><h4>Planejamento</h4>
       <div class="form-grid">
@@ -334,7 +337,7 @@ function abrirVac(id) {
       </div></div>
     <div class="row mt-16">
       ${acesso.editor ? '<button class="btn btn-primary" id="f-salvar">Salvar</button>' : ""}
-      ${acesso.editor && !novo ? '<button class="btn btn-outline" id="f-excluir">Excluir</button>' : ""}
+      ${acesso.editor && !novo ? '<button class="btn btn-outline" id="f-duplicar">📄 Duplicar</button><button class="btn btn-outline" id="f-excluir">Excluir</button>' : ""}
       <button class="btn btn-secondary" id="f-fechar">Fechar</button>
     </div>`,
     760
@@ -343,6 +346,8 @@ function abrirVac(id) {
   ligarBaseLegal(modal, "v-class", "v-base");
   modal.querySelector("#f-fechar").onclick = fecharModalHtml;
   if (!acesso.editor) return;
+  const dp = modal.querySelector("#f-duplicar");
+  if (dp) dp.onclick = () => abrirVac(null, id);
   const ex = modal.querySelector("#f-excluir");
   if (ex)
     ex.onclick = async () => {

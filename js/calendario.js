@@ -356,7 +356,7 @@ function renderEventos() {
         <td class="small text-muted">${escHtml(i.def || "")}</td>
         <td style="text-align:center;">${cl === "Obrigatória" ? '<b style="color:#b91c1c;">Obrigatória</b>' : cl ? "Não obrigatória" : '<span class="text-muted">—</span>'}${cl === "Obrigatória" && i.baseLegal ? `<div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(i.baseLegal)}</div>` : ""}</td>
         <td style="text-align:center;white-space:nowrap;"><span class="st-b st-b-${i.situ}">${ROTULO_SITU[i.situ]}</span></td>
-        <td style="white-space:nowrap;"><a class="btn-mini" href="${escHtml(i.link || "#")}" title="Abrir no painel de ${escHtml(i.tipo)}">↗ Abrir</a></td>
+        <td style="white-space:nowrap;"><a class="btn-mini" href="${escHtml(i.link || "#")}" title="Abrir no painel de ${escHtml(i.tipo)}">↗ Abrir</a>${acesso.editor && i.tipo === "Campanha" && String(i.link || "").startsWith("dqs.html?vac=") ? ` <a class="btn-mini" href="${escHtml(i.link)}&dup=1" title="Duplicar">📄</a>` : ""}</td>
       </tr>` };
   });
   const linhasEv = lista.map((e) => {
