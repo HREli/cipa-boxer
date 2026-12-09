@@ -863,3 +863,16 @@ html.na-portaria .topbar, html.na-portaria .container { display: none !important
 #modal-acesso { z-index: 1000; }
 .box-saida { background: #fff5f5; border: 1px solid #f3c9c9; border-radius: 10px; padding: 12px 14px; margin-top: 4px; }
 .box-acesso { background: #f6f8fb; border: 1px solid #dbe3ec; border-radius: 10px; padding: 12px 14px; margin-top: 4px; }
+
+
+/* ---- Cabeçalho das tabelas congelado ao rolar ---- */
+.table-wrap { overflow-x: clip; }
+@media (max-width: 900px) { .table-wrap { overflow-x: auto; } }
+table thead th { position: sticky; top: 0; z-index: 3; background: #f3f4f6; box-shadow: 0 1px 0 var(--border); }
+.cal-tabela thead th { background: var(--grafite, #272626); }
+
+/* ---- Atalhos entre as telas da CIPA ---- */
+.nav-cipa { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.nav-cipa a { text-decoration: none; background: #fff; border: 1px solid var(--border); padding: 9px 16px; border-radius: var(--radius-sm); font-weight: 700; font-size: .82rem; color: var(--text-muted); }
+.nav-cipa a:hover { border-color: var(--navy-2); color: var(--navy); }
+.nav-cipa a.atual { background: linear-gradient(135deg, var(--grafite-2), var(--grafite)); border-color: transparent; color: #fff; }

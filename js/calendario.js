@@ -2,6 +2,7 @@
 // CIPA BOXER - Calendário de reuniões mensais, DQS, eventos e campanhas
 // =========================================================================
 
+let filtroCardEv = "todas";
 let gestaoCal = null;
 let agendaMap = new Map(); // mes (YYYY-MM-01) -> linha de cipa_reunioes_agenda
 let atasCal = [];
@@ -29,6 +30,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   gestaoCal = sel.atual;
   await carregarDados();
   const qs = new URLSearchParams(location.search);
+  if (qs.get("aba")) {
+    const bt = document.querySelector('.tab-btn[data-tab="' + qs.get("aba") + '"]');
+    if (bt) bt.click();
+  }
   if (qs.get("ev")) {
     document.querySelector('.tab-btn[data-tab="eventos"]').click();
     if (eventosCal.some((x) => x.id === qs.get("ev"))) abrirFormEvento(qs.get("ev"));
@@ -373,16 +378,38 @@ function renderEventos() {
   });
   const todasLinhas = [...linhasEv, ...linhasOutros];
   const resumoEv = document.getElementById("eventos-resumo");
+  const val = todasLinhas.filter((x) => x.s !== "cancelada");
+  const re = val.filter((x) => x.s === "realizada").length;
+  const fc = filtroCardEv;
   if (resumoEv) {
-    const val = todasLinhas.filter((x) => x.s !== "cancelada");
-    const re = val.filter((x) => x.s === "realizada").length;
-    resumoEv.innerHTML = `
-      <div class="indicator-card total"><div class="value">${val.length}</div><div class="label">Ações listadas</div></div>
-      <div class="indicator-card concluida"><div class="value">${re}<span class="de"> de ${val.length}</span></div><div class="label">Realizadas</div></div>
-      <div class="indicator-card pend"><div class="value">${val.filter((x) => x.s === "atrasada").length}</div><div class="label">Pendentes</div></div>
-      <div class="indicator-card obrig"><div class="value">${val.filter((x) => x.o).length}</div><div class="label">Obrigatórias</div></div>`;
+    const k = (cls, id, v, rot) => `<div class="indicator-card ${cls} clicavel kpi ${fc === id ? "aberto" : ""}" data-f="${id}">${v}<div class="label">${rot}</div></div>`;
+    resumoEv.innerHTML =
+      k("total", "todas", `<div class="value">${val.length}</div>`, "Ações listadas") +
+      k("concluida", "realizada", `<div class="value">${re}<span class="de"> de ${val.length}</span></div>`, "Realizadas") +
+      k("pend", "atrasada", `<div class="value">${val.filter((x) => x.s === "atrasada").length}</div>`, "Pendentes") +
+      k("obrig", "obrig", `<div class="value">${val.filter((x) => x.o).length}</div>`, "Obrigatórias");
+    resumoEv.querySelectorAll(".kpi").forEach((c) =>
+      c.addEventListener("click", () => {
+        filtroCardEv = filtroCardEv === c.dataset.f ? "todas" : c.dataset.f;
+        renderEventos();
+        document.getElementById("tabela-eventos-body").closest(".table-wrap").scrollIntoView({ behavior: "smooth", block: "start" });
+      })
+    );
   }
-  tbody.innerHTML = todasLinhas.sort((a, b) => String(a.d).localeCompare(String(b.d))).map((x) => x.h).join("");
+  const rot = { realizada: "Realizadas", atrasada: "Pendentes", obrig: "Obrigatórias" };
+  const mostradas = todasLinhas.filter((x) => (fc === "todas" ? true : fc === "obrig" ? x.o && x.s !== "cancelada" : x.s === fc));
+  let aviso = document.getElementById("eventos-filtro-ativo");
+  if (!aviso) {
+    aviso = document.createElement("div");
+    aviso.id = "eventos-filtro-ativo";
+    aviso.className = "crono-filtro-ativo";
+    tbody.closest(".table-wrap").before(aviso);
+  }
+  aviso.style.display = fc === "todas" ? "none" : "block";
+  aviso.innerHTML = `Mostrando: <b>${rot[fc] || ""}</b> · ${mostradas.length} ação(ões) <button type="button" id="eventos-limpar">✕ limpar</button>`;
+  const lb = document.getElementById("eventos-limpar");
+  if (lb) lb.onclick = () => { filtroCardEv = "todas"; renderEventos(); };
+  tbody.innerHTML = mostradas.sort((a, b) => String(a.d).localeCompare(String(b.d))).map((x) => x.h).join("");
   tbody.querySelectorAll(".btn-editar-ev").forEach((b) => b.addEventListener("click", () => abrirFormEvento(b.dataset.id)));
   tbody.querySelectorAll(".btn-excluir-ev").forEach((b) =>
     b.addEventListener("click", async () => {
