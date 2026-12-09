@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CIPA Boxer — Endomarketing</title>
+<link rel="icon" type="image/svg+xml" href="https://yybkkmjplzxxwsepkuuf.supabase.co/storage/v1/object/public/fotos/marca/favicon-boxer.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css?v=2026120926" />
+<link rel="stylesheet" href="css/cipa.css?v=2026110201" />
+<style>
+  .campo-leitura { white-space: pre-wrap; background: #fafafa; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: .88rem; min-height: 34px; }
+  .modal textarea { width: 100%; resize: vertical; font-family: inherit; font-size: .9rem; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .badge.st-planejado, .badge.st-realizado, .badge.st-pendente, .badge.st-cancelado { background:transparent; padding:0; font-size:.85rem; }
+  .st-planejado { color:#6b7280; } .st-realizado { color:#15803d; font-weight:700; }
+  .st-pendente { color:#c2410c; font-weight:700; } .st-cancelado { color:#b91c1c; font-weight:700; }
+  .linha-endo { cursor: pointer; }
+  .linha-endo:hover td { background: #fff5f5; }
+  .cal-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .cal-mes { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+  .cal-mes h4 { margin: 0 0 8px; font-size: .95rem; display: flex; justify-content: space-between; align-items: baseline; }
+  .cal-mes h4 small { font-weight: 500; color: #6b7280; font-size: .75rem; }
+  .cal-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; margin: 4px 0; border-left: 4px solid #9ca3af; background: #fafafa; border-radius: 4px; cursor: pointer; font-size: .85rem; }
+  .cal-item:hover { background: #fff5f5; }
+  .cal-item .dia { font-weight: 700; min-width: 38px; }
+  .cal-item .nome { flex: 1; }
+  .cal-item .sub { display: block; font-size: .72rem; color: #6b7280; }
+  .cat-Campanha { border-left-color: #c8102e; } .cat-Evento { border-left-color: #272626; }
+  .cat-Holerite { border-left-color: #9ca3af; } .cat-CIPA { border-left-color: #15803d; }
+  .cal-vazio { color: #9ca3af; font-size: .8rem; }
+  .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; margin: 6px 0 12px; }
+  .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+  .indicator-card.aberto { outline: 2px solid var(--brand-red); }
+</style>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#272626" />
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+</head>
+<body>
+<header class="topbar">
+  <a href="index.html" class="logo-link"><img src="https://yybkkmjplzxxwsepkuuf.supabase.co/storage/v1/object/public/fotos/marca/logo-boxer-branca.png" alt="Boxer Soldas" class="logo-boxer" /></a>
+  <div class="topbar-titulo">
+    <h1>CIPA</h1>
+    <p class="subtitle">Endomarketing</p>
+  </div>
+  <a href="index.html" class="back-link">← Menu Principal</a>
+</header>
+
+<div class="container container-largo">
+  <div id="config-warning" class="config-warning" style="display:none;"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="calendario">📆 Calendário</button>
+    <button class="tab-btn" data-tab="lista">📋 Lista</button>
+  </div>
+
+  <div class="row mb-16" style="align-items:flex-end;">
+    <div class="field" style="min-width:110px;"><label>Ano</label><select id="filtro-ano"></select></div>
+    <div class="field" style="min-width:150px;"><label>Tipo</label>
+      <select id="filtro-cat"><option value="todas">Todos</option><option>Campanha</option><option>Evento</option><option>Holerite</option><option>CIPA</option></select></div>
+    <div class="field" style="min-width:150px;"><label>Situação</label>
+      <select id="filtro-status"><option value="todas">Todas</option><option>Planejado</option><option>Realizado</option><option>Pendente</option><option>Cancelado</option></select></div>
+    <div class="field" style="min-width:140px;"><label>Mês</label><select id="filtro-mes"><option value="todos">Todos os meses</option></select></div>
+    <div class="field" style="min-width:150px;"><label>Quem executa</label><select id="filtro-resp"><option value="todos">Todos</option></select></div>
+    <div class="field" style="flex:1;min-width:180px;"><label>Buscar</label><input type="text" id="busca" placeholder="Nome, tema, descrição..." /></div>
+    <button id="btn-novo" class="btn btn-primary" style="display:none;">+ Nova ação</button>
+  </div>
+
+  <label class="small" style="display:flex;gap:6px;align-items:center;margin:-6px 0 10px;"><input type="checkbox" id="chk-cipa" checked /> Mostrar também os DQS e a SIPAT que já estão no sistema da CIPA (só consulta)</label>
+
+  <div class="indicators" id="resumo-endo"></div>
+  <div class="legenda">
+    <span><i style="background:#c8102e"></i>Campanha</span>
+    <span><i style="background:#272626"></i>Evento / data comemorativa</span>
+    <span><i style="background:#9ca3af"></i>Frase no holerite</span>
+    <span><i style="background:#15803d"></i>CIPA (DQS, SIPAT)</span>
+  </div>
+
+  <section id="tab-calendario" class="tab-content"><div class="cal-grade" id="cal-grade"></div></section>
+
+  <section id="tab-lista" class="tab-content" style="display:none;">
+    <div class="panel"><div class="table-wrap"><table>
+      <thead><tr><th>Quando</th><th>Ação</th><th>Tipo</th><th>Quem executa</th><th>Custo previsto</th><th>Situação</th></tr></thead>
+      <tbody id="tabela-endo"></tbody></table></div>
+      <div id="vazio-endo" class="empty-state" style="display:none;">Nenhuma ação neste filtro.</div></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/supabaseClient.js?v=2026110202"></script>
+<script src="js/cipa-comum.js?v=2026120930"></script>
+<script src="js/acesso.js?v=2026112601"></script>
+<script src="js/endomarketing.js?v=2026121001"></script>
+<script src="js/nav-cipa.js?v=2026121001"></script>
+</body>
+</html>

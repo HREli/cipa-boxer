@@ -7,6 +7,7 @@
     ["💬 DQS", "dqs.html", ""],
     ["🗳️ Eleição da CIPA", "eleicao.html", ""],
     ["📣 Campanha", "calendario.html?aba=eventos", "eventos"],
+    ["🎉 Endomarketing", "endomarketing.html", ""],
     ["🦺 SIPAT", "sipat.html", ""],
     ["🚑 Investigação de Acidentes", "acidentes.html", ""],
     ["🔎 Inspeção de EPI / Ergonomia", "inspecoes.html", ""],
