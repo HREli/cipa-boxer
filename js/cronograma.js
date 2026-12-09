@@ -171,12 +171,14 @@ function renderResumoCrono(total) {
     <div class="indicator-card total clicavel kpi ${sit === "todas" ? "aberto" : ""}" data-sit="todas"><div class="value">${total.previstas}</div><div class="label">Ações previstas</div></div>
     <div class="indicator-card concluida clicavel kpi ${sit === "realizada" ? "aberto" : ""}" data-sit="realizada"><div class="value">${total.realizadas}<span class="de"> de ${total.previstas}</span></div><div class="label">Realizadas</div></div>
     <div class="indicator-card pend clicavel kpi ${sit === "atrasada" ? "aberto" : ""}" data-sit="atrasada"><div class="value">${total.atrasadas}</div><div class="label">Pendentes</div></div>
-    <div class="indicator-card andamento"><div class="value">${p === null ? "-" : p + "%"}</div><div class="label">Cumprido</div></div>`;
+    <div class="indicator-card andamento clicavel kpi ${sit === "vencidas" ? "aberto" : ""}" data-sit="vencidas" title="Ações com prazo já vencido: realizadas + pendentes"><div class="value">${p === null ? "-" : p + "%"}</div><div class="label">Cumprido</div></div>`;
   box.querySelectorAll(".kpi").forEach((k) =>
     k.addEventListener("click", () => {
       const sel = document.getElementById("filtro-crono-situ");
       sel.value = sel.value === k.dataset.sit ? "todas" : k.dataset.sit;
       renderCronograma();
+      const alvo = document.getElementById("crono-tabela");
+      if (alvo) alvo.closest(".panel").scrollIntoView({ behavior: "smooth", block: "start" });
     })
   );
 }
@@ -208,12 +210,19 @@ function renderCronograma() {
     (i) =>
       (filtroTipoCrono === "todos" || i.tipo === filtroTipoCrono) &&
       (mesSel === "todos" || i.data.slice(0, 7) === mesSel) &&
-      (situ === "todas" || i.situ === situ) &&
+      (situ === "todas" || (situ === "vencidas" ? i.situ === "realizada" || i.situ === "atrasada" : i.situ === situ)) &&
       (filtroClassif === "todas" || i.classif === filtroClassif) &&
       (!busca || normalizarNome(i.titulo + " " + i.def).includes(busca))
   );
+  const rotSit = { prevista: "Planejadas", atrasada: "Pendentes", realizada: "Realizadas", cancelada: "Canceladas", vencidas: "Vencidas (realizadas + pendentes)" };
+  const faixa = situ !== "todas" ? `<div class="crono-filtro-ativo">Mostrando: <b>${rotSit[situ]}</b> · ${lista.length} ação(ões) <button type="button" id="crono-limpar">✕ limpar</button></div>` : "";
+  const ligaLimpar = () => {
+    const b = document.getElementById("crono-limpar");
+    if (b) b.onclick = () => { document.getElementById("filtro-crono-situ").value = "todas"; renderCronograma(); };
+  };
   if (!lista.length) {
-    tab.innerHTML = '<div class="empty-state">Nenhuma ação com esses filtros.</div>';
+    tab.innerHTML = faixa + '<div class="empty-state">Nenhuma ação com esses filtros.</div>';
+    ligaLimpar();
     return;
   }
   // um mês por bloco: a sigla aparece uma vez, com as linhas ao lado
@@ -238,7 +247,8 @@ function renderCronograma() {
         .join("")
     )
     .join("");
-  tab.innerHTML = `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:70px;">Mês</th><th style="width:190px;">Ação</th><th>Descrição / Definição</th><th style="width:120px;">Status</th><th style="width:130px;">Data realização</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  tab.innerHTML = faixa + `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:70px;">Mês</th><th style="width:190px;">Ação</th><th>Descrição / Definição</th><th style="width:120px;">Status</th><th style="width:130px;">Data realização</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  ligaLimpar();
   tab.querySelectorAll("tr.crono-linha").forEach((tr) =>
     tr.addEventListener("click", (e) => {
       if (e.target.closest("a")) return;
@@ -264,26 +274,29 @@ function renderCaixasClassif(itens) {
   const box = document.getElementById("crono-classif");
   if (!box) return;
   const grupo = (c) => itens.filter((i) => i.classif === c && i.situ !== "cancelada");
-  const caixa = (c, titulo, texto) => {
+  const caixa = (c, titulo, sub, nota) => {
     const l = grupo(c);
     const real = l.filter((i) => i.situ === "realizada").length;
     const atr = l.filter((i) => i.situ === "atrasada").length;
     const venc = real + atr;
     const pct = venc ? Math.round((real / venc) * 100) : null;
     const prox = l.filter((i) => i.situ !== "realizada").slice(0, 4);
+    const n = (v, cls, rot) => `<div class="cb-n ${cls}"><b>${v}</b><span>${rot}</span></div>`;
     return `<div class="classif-box ${c === "Obrigatória" ? "obrig" : "compl"}">
-      <div class="row justify-between" style="align-items:flex-start;">
-        <div><h3 style="margin:0;">${titulo}</h3><div class="small text-muted" style="margin-top:4px;">${texto}</div></div>
+      <div class="cb-topo">
+        <div><h3>${titulo}</h3><div class="cb-sub">${sub}</div></div>
         <div class="classif-pct">${pct === null ? "–" : pct + "%"}<small>cumprido</small></div>
       </div>
-      <div class="crono-nums" style="margin:10px 0;"><span><b>${l.length}</b> previstas</span><span class="ok"><b>${real}</b> Realizado</span><span class="atr"><b>${atr}</b> Pendente</span><span class="prev"><b>${l.length - venc}</b> Planejado</span></div>
-      ${prox.length ? `<div class="small"><b>Próximas / pendentes:</b><ul class="classif-lista">${prox.map((i) => `<li>${formatarDataBR(i.data)} · ${escHtml(i.titulo)}${i.situ === "atrasada" ? ' <b style="color:var(--danger);">(Pendente)</b>' : ""}</li>`).join("")}</ul></div>` : '<div class="small text-muted">Nenhuma pendente.</div>'}
+      <div class="cb-nums">${n(l.length, "", "Previstas")}${n(real, "ok", "Realizado")}${n(atr, "atr", "Pendente")}${n(l.length - venc, "prev", "Planejado")}</div>
+      <div class="cb-prox-t">Próximas / pendentes</div>
+      ${prox.length ? `<ul class="cb-prox">${prox.map((i) => `<li><span class="cb-d">${formatarDataBR(i.data).slice(0, 5)}</span><span>${escHtml(i.titulo)}${i.situ === "atrasada" ? ' <b style="color:var(--danger);">· Pendente</b>' : ""}</span></li>`).join("")}</ul>` : '<div class="small text-muted">Nenhuma pendente.</div>'}
+      ${nota ? `<div class="cb-nota">${nota}</div>` : ""}
       <button type="button" class="btn btn-outline btn-classif" data-c="${c}">Ver só estas na lista</button>
     </div>`;
   };
   box.innerHTML =
-    caixa("Obrigatória", "⚖️ Ações obrigatórias", `${baseLegalHtml(BASE_LEGAL_PADRAO)}: informar sobre campanhas oficiais de vacinação, HPV e cânceres de mama, colo do útero e próstata, promover a conscientização e orientar o acesso a diagnóstico. A empresa também informa o direito de faltar sem desconto para exame preventivo (art. 473, § 3º).`) +
-    caixa("Não obrigatória", "💡 Ações não obrigatórias", "Janeiro Branco, Abril Verde, Maio Amarelo, Setembro Amarelo e outras iniciativas ligadas ao PGR e ao PCMSO.");
+    caixa("Obrigatória", "⚖️ Ações obrigatórias", "Exigidas por lei", `<b>${baseLegalHtml(BASE_LEGAL_PADRAO)}</b>: informar sobre campanhas oficiais de vacinação, HPV e cânceres de mama, colo do útero e próstata, e orientar o acesso a diagnóstico. A empresa também informa o direito de faltar sem desconto para exame preventivo (art. 473, § 3º).`) +
+    caixa("Não obrigatória", "💡 Ações não obrigatórias", "Iniciativas ligadas ao PGR e ao PCMSO", "Ex.: Janeiro Branco, Abril Verde, Maio Amarelo, Setembro Amarelo.");
   box.querySelectorAll(".btn-classif").forEach((b) =>
     b.addEventListener("click", () => {
       const sel = document.getElementById("filtro-crono-classif");

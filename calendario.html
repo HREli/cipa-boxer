@@ -124,6 +124,23 @@
   .classif-box.compl { border-top-color:#2563eb; }
   .classif-pct { font-size:1.6rem; font-weight:800; text-align:right; color:var(--grafite); line-height:1; }
   .classif-pct small { display:block; font-size:.68rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; }
+  .crono-filtro-ativo { background:#f1f5f9; border-radius:8px; padding:8px 12px; margin-bottom:10px; font-size:.85rem; }
+  .crono-filtro-ativo button { border:none; background:none; color:var(--brand-red); font-weight:700; cursor:pointer; margin-left:8px; font:inherit; font-weight:700; }
+  .classif-box { display:flex; flex-direction:column; }
+  .cb-topo { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .cb-topo h3 { margin:0; font-size:1.05rem; }
+  .cb-sub { font-size:.8rem; color:var(--text-muted); margin-top:2px; }
+  .cb-nums { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:14px 0; }
+  .cb-n { background:#f8fafc; border-radius:10px; padding:8px 6px; text-align:center; }
+  .cb-n b { display:block; font-size:1.3rem; color:var(--grafite); line-height:1.1; }
+  .cb-n span { font-size:.68rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; }
+  .cb-n.ok b { color:#15803d; } .cb-n.atr b { color:#c2410c; } .cb-n.prev b { color:#6b7280; }
+  .cb-prox-t { font-size:.72rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px; }
+  .cb-prox { list-style:none; margin:0 0 10px; padding:0; font-size:.82rem; }
+  .cb-prox li { display:flex; gap:10px; padding:4px 0; border-bottom:1px solid #f1f5f9; }
+  .cb-d { font-weight:700; color:var(--grafite); min-width:38px; }
+  .cb-nota { font-size:.75rem; color:var(--text-muted); background:#fafafa; border-radius:8px; padding:8px 10px; margin:4px 0 12px; line-height:1.4; }
+  .classif-box .btn-classif { margin-top:auto; align-self:flex-start; }
   .classif-lista { margin:4px 0 10px; padding-left:18px; }
   .selo-obrig { background:#fde8e8; color:#8f0505; white-space:nowrap; }
   .selo-compl { background:#dbeafe; color:#1d4ed8; white-space:nowrap; }
@@ -229,7 +246,7 @@
         <div class="field" style="min-width:190px;"><label>Ação</label><select id="filtro-crono-tipo"><option value="todos">Todos os tipos</option></select></div>
         <div class="field" style="min-width:170px;"><label>Mês</label><select id="filtro-crono-mes"><option value="todos">Todos os meses</option></select></div>
         <div class="field" style="min-width:170px;display:none;"><label>Classificação</label><select id="filtro-crono-classif"><option value="todas">Todas</option><option value="Obrigatória">Obrigatórias</option><option value="Não obrigatória">Não obrigatórias</option></select></div>
-        <div class="field" style="min-width:160px;"><label>Status</label><select id="filtro-crono-situ"><option value="todas">Todos</option><option value="prevista">Planejado</option><option value="atrasada">Pendente</option><option value="realizada">Realizado</option><option value="cancelada">Cancelado</option></select></div>
+        <div class="field" style="min-width:160px;"><label>Status</label><select id="filtro-crono-situ"><option value="todas">Todos</option><option value="prevista">Planejado</option><option value="atrasada">Pendente</option><option value="realizada">Realizado</option><option value="cancelada">Cancelado</option><option value="vencidas">Vencidas (realizadas + pendentes)</option></select></div>
         <div class="field" style="flex:1;min-width:200px;"><label>Buscar</label><input type="text" id="busca-crono" placeholder="Atividade, responsável..." /></div>
       </div>
       <div id="crono-tabela"></div>
@@ -298,6 +315,6 @@
 <script src="js/acesso.js?v=2026112601"></script>
 <script src="js/investimento.js?v=2026120912"></script>
 <script src="js/calendario.js?v=2026120912"></script>
-<script src="js/cronograma.js?v=2026120909"></script>
+<script src="js/cronograma.js?v=2026120914"></script>
 </body>
 </html>
