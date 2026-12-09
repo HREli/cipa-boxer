@@ -200,10 +200,19 @@ async function editarAcidente(id) {
   }
   box.innerHTML = `<h4 style="margin:0 0 8px;">Ações geradas no Plano de Ação</h4>` +
     ((acoes || []).length
-      ? (acoes || []).map((x) => `<div class="small" style="padding:4px 0;">${badgeStatus(statusAcao(x))} ${escHtml(x.descricao)} <span class="text-muted">(prazo ${formatarDataBR(x.prazo)})</span></div>`).join("")
+      ? (acoes || []).map((x) => `<div class="small" style="padding:4px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${badgeStatus(statusAcao(x))} <span>${escHtml(x.descricao)} <span class="text-muted">(prazo ${formatarDataBR(x.prazo)})</span></span>${acesso.editor ? `<button type="button" class="btn-mini btn-rm-acao-acid" data-id="${x.id}" title="Remover esta ação do Plano de Ação">🗑️ Remover</button>` : ""}</div>`).join("")
       : '<div class="small text-muted">Nenhuma ainda.</div>') +
     `<div class="row mt-16"><button class="btn btn-outline" id="btn-gerar-acao-acid">+ Gerar ação a partir das medidas</button></div>`;
   document.getElementById("btn-gerar-acao-acid").onclick = () => gerarAcaoDoAcidente(a.id);
+  box.querySelectorAll(".btn-rm-acao-acid").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (!confirmarExclusao("Remover esta ação do Plano de Ação?")) return;
+      const { error } = await supabaseClient.from("cipa_acoes").delete().eq("id", b.dataset.id);
+      if (error) return showToast("Não foi possível remover: " + error.message, "error");
+      showToast("Ação removida.", "success");
+      editarAcidente(a.id);
+    })
+  );
 }
 
 async function gerarAcaoDoAcidente(id) {

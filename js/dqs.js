@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       render();
     })
   );
-  ["filtro-ano", "filtro-status"].forEach((id) => $(id).addEventListener("change", render));
+  ["filtro-ano", "filtro-status", "filtro-mes"].forEach((id) => $(id).addEventListener("change", render));
   $("busca").addEventListener("input", render);
   if (acesso.editor) {
     $("btn-novo").style.display = "";
@@ -77,6 +77,8 @@ async function carregar() {
   render();
 }
 
+let filtroSemResp = false;
+const NOMES_MES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 function filtrar(lista, camposBusca) {
   const ano = Number($("filtro-ano").value);
   const st = $("filtro-status").value;
@@ -84,6 +86,8 @@ function filtrar(lista, camposBusca) {
   return lista.filter((r) => {
     if (r.ano !== ano) return false;
     if (st !== "todas" && statusExibido(r) !== st) return false;
+    if (filtroSemResp && r.responsavel) return false;
+    if (($("filtro-mes") || {}).value && $("filtro-mes").value !== "todos" && String(r.data_prevista || "").slice(5, 7) !== $("filtro-mes").value) return false;
     if (q && !normalizarNome(camposBusca.map((c) => r[c] || "").join(" ")).includes(q)) return false;
     return true;
   });
@@ -98,12 +102,26 @@ function renderDqs() {
   const ano = Number($("filtro-ano").value);
   const todos = listaDqs.filter((r) => r.ano === ano);
   const cont = (s) => todos.filter((r) => statusExibido(r) === s).length;
-  $("resumo-dqs").innerHTML = `
-    <div class="indicator-card total"><div class="value">${todos.length}</div><div class="label">DQS no ano</div></div>
-    <div class="indicator-card concluida"><div class="value">${cont("Realizado")}</div><div class="label">Realizados</div></div>
-    <div class="indicator-card andamento"><div class="value">${cont("Planejado")}</div><div class="label">Planejados</div></div>
-    <div class="indicator-card atrasada"><div class="value">${cont("Pendente")}</div><div class="label">Pendentes</div></div>
-    <div class="indicator-card total"><div class="value">${todos.filter((r) => !r.responsavel).length}</div><div class="label">Sem responsável</div></div>`;
+  const stAtual = $("filtro-status").value;
+  const k = (cls, id, v, rot, on) => `<div class="indicator-card ${cls} clicavel kpi ${on ? "aberto" : ""}" data-f="${id}"><div class="value">${v}</div><div class="label">${rot}</div></div>`;
+  $("resumo-dqs").innerHTML =
+    k("total", "todas", todos.length, "DQS no ano", stAtual === "todas" && !filtroSemResp) +
+    k("concluida", "Realizado", cont("Realizado"), "Realizados", stAtual === "Realizado") +
+    k("andamento", "Planejado", cont("Planejado"), "Planejados", stAtual === "Planejado") +
+    k("atrasada", "Pendente", cont("Pendente"), "Pendentes", stAtual === "Pendente") +
+    k("total", "semresp", todos.filter((r) => !r.responsavel).length, "Sem responsável", filtroSemResp);
+  $("resumo-dqs").querySelectorAll(".kpi").forEach((c) =>
+    c.addEventListener("click", () => {
+      const f = c.dataset.f;
+      filtroSemResp = f === "semresp" && !filtroSemResp;
+      $("filtro-status").value = f === "semresp" ? "todas" : $("filtro-status").value === f ? "todas" : f;
+      render();
+      $("tabela-dqs").closest(".panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    })
+  );
+  const selMes = $("filtro-mes"), mesAtual = selMes.value || "todos";
+  const meses = [...new Set(todos.map((r) => String(r.data_prevista || "").slice(5, 7)).filter(Boolean))].sort();
+  selMes.innerHTML = '<option value="todos">Todos os meses</option>' + meses.map((m) => `<option value="${m}" ${m === mesAtual ? "selected" : ""}>${NOMES_MES[Number(m) - 1]}</option>`).join("");
   const lista = filtrar(listaDqs, ["acao", "responsavel", "frase", "significado"]);
   $("vazio-dqs").style.display = lista.length ? "none" : "block";
   $("tabela-dqs").innerHTML = lista
