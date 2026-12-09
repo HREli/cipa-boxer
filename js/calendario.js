@@ -372,7 +372,7 @@ function renderEventos() {
         <td class="small text-muted">${escHtml(partesTitulo(e).sig)}</td>
         <td style="text-align:center;">${cl === "Obrigatória" ? '<b style="color:#b91c1c;">Obrigatória</b>' : cl ? "Não obrigatória" : '<span class="text-muted">—</span>'}${cl === "Obrigatória" && e.base_legal ? `<div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(e.base_legal)}</div>` : ""}</td>
         <td style="text-align:center;white-space:nowrap;">${st}</td>
-        <td style="white-space:nowrap;"><button class="btn-mini btn-editar-ev" data-id="${e.id}" title="Editar">✏️</button> <button class="btn-mini btn-excluir-ev" data-id="${e.id}" title="Excluir">🗑️</button></td>
+        <td style="white-space:nowrap;"><button class="btn-mini btn-editar-ev" data-id="${e.id}" title="Editar">✏️</button> <button class="btn-mini btn-duplicar-ev" data-id="${e.id}" title="Duplicar">📄</button> <button class="btn-mini btn-excluir-ev" data-id="${e.id}" title="Excluir">🗑️</button></td>
       </tr>` };
     }
   });
@@ -410,6 +410,7 @@ function renderEventos() {
   const lb = document.getElementById("eventos-limpar");
   if (lb) lb.onclick = () => { filtroCardEv = "todas"; renderEventos(); };
   tbody.innerHTML = mostradas.sort((a, b) => String(a.d).localeCompare(String(b.d))).map((x) => x.h).join("");
+  tbody.querySelectorAll(".btn-duplicar-ev").forEach((b) => b.addEventListener("click", () => abrirFormEvento(null, b.dataset.id)));
   tbody.querySelectorAll(".btn-editar-ev").forEach((b) => b.addEventListener("click", () => abrirFormEvento(b.dataset.id)));
   tbody.querySelectorAll(".btn-excluir-ev").forEach((b) =>
     b.addEventListener("click", async () => {
@@ -423,16 +424,17 @@ function renderEventos() {
   );
 }
 
-async function abrirFormEvento(id) {
+async function abrirFormEvento(id, copiaDe) {
   if (!acesso.editor) return;
-  const e = id ? eventosCal.find((x) => x.id === id) : { categoria: "Campanha", data_inicio: hojeISOLocal(), situacao: "Prevista" };
+  const orig = copiaDe ? eventosCal.find((x) => x.id === copiaDe) : null;
+  const e = orig ? { ...orig, id: undefined, situacao: "Prevista", data_inicio: "", data_fim: null, data_realizada: null, custo_real: null } : id ? eventosCal.find((x) => x.id === id) : { categoria: "Campanha", data_inicio: hojeISOLocal(), situacao: "Prevista" };
   const sit = e.situacao || "Prevista";
   const pt = partesTitulo(e);
   // a observação antiga vira o ponto de partida do planejamento
   const planoInicial = e.planejamento || (e.observacao ? textoParaHtml(e.observacao) : "");
   const dl = await listaMembrosHtml();
   const modal = abrirModalHtml(
-    id ? "Editar Ação" : "Nova Ação",
+    id ? "Editar Ação" : orig ? "Duplicar Ação (confira a data)" : "Nova Ação",
     `${dl}<div class="form-grid">
       <div class="field field-full"><label>Título da Ação *</label><input type="text" id="ev-titulo" value="${escHtml(pt.titulo || "")}" placeholder="Ex.: Janeiro Branco" /></div>
       <div class="field field-full"><label>Definição da Ação</label><textarea id="ev-sig" rows="2" placeholder="Uma ou duas frases sobre o que é a ação">${escHtml(pt.sig || "")}</textarea></div>
@@ -470,7 +472,7 @@ async function abrirFormEvento(id) {
   selCl.addEventListener("change", ajBase);
   ajBase();
   // classificação automática pelo título e pela definição (só até a pessoa escolher à mão)
-  if (!id || !e.classificacao) ligarClassifAuto(modal, { classif: "ev-classif", base: "ev-base", campos: ["ev-titulo", "ev-sig"] });
+  if ((!id && !orig) || (id && !e.classificacao)) ligarClassifAuto(modal, { classif: "ev-classif", base: "ev-base", campos: ["ev-titulo", "ev-sig"] });
   modal.querySelector("#ev-cancelar").onclick = fecharModalHtml;
   modal.querySelector("#ev-salvar").onclick = async () => {
     const prev = numOuNulo(modal.querySelector("#ev-prev").value);
