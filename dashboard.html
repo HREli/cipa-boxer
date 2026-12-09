@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=2026120915" />
+<link rel="stylesheet" href="css/style.css?v=2026120926" />
 <link rel="stylesheet" href="css/cipa.css?v=2026110201" />
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#272626" />
@@ -29,6 +29,7 @@
   @media (max-width: 820px) { .indicators { grid-template-columns: 1fr 1fr; } .dash-grid { grid-template-columns: 1fr; } }
   @media (max-width: 520px) { .indicators { grid-template-columns: 1fr; } }
 </style>
+<style>.dash-sec { margin:22px 0 10px; font-size:1rem; color:var(--grafite); } .indicator-card .de { font-size:.9rem; color:var(--text-muted); font-weight:600; } .indicator-card.obrig .value { color:#b91c1c; } .indicator-card.pend .value { color:#c2410c; } .indicator-card .sub { font-size:.72rem; color:var(--text-muted); margin-top:2px; }</style>
 </head>
 <body>
 <header class="topbar">
@@ -53,6 +54,9 @@
     <a class="indicator-card concluida" href="acidentes.html"><div class="value" id="k-sem">–</div><div class="label">Dias sem acidente com afastamento</div></a>
   </div>
 
+  <h3 class="dash-sec">DQS, Campanhas (inclui vacinação), SIPAT e Custo da gestão</h3>
+  <div class="indicators" id="resumo-acoes"></div>
+
   <div class="dash-grid">
     <div class="panel dash-card">
       <h3>Cumprimento</h3>
@@ -69,7 +73,7 @@
 <script src="js/supabaseClient.js?v=2026110201"></script>
 <script src="js/cipa-comum.js?v=2026110201"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/dashboard.js?v=2026110201"></script>
+<script src="js/dashboard.js?v=2026120926"></script>
 <script src="js/nav-cipa.js?v=2026120915"></script>
 </body>
 </html>

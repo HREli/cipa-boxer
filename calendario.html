@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=2026120915" />
+<link rel="stylesheet" href="css/style.css?v=2026120926" />
 <link rel="stylesheet" href="css/cipa.css?v=2026110201" />
 <style>
   .cat-reuniao { background:#dbeafe; color:#1d4ed8; } .cat-eleicao { background:#ede9fe; color:#6d28d9; }
@@ -250,7 +250,7 @@
         <div class="field" style="min-width:170px;"><label>Mês</label><select id="filtro-crono-mes"><option value="todos">Todos os meses</option></select></div>
         <div class="field" style="min-width:170px;display:none;"><label>Classificação</label><select id="filtro-crono-classif"><option value="todas">Todas</option><option value="Obrigatória">Obrigatórias</option><option value="Não obrigatória">Não obrigatórias</option></select></div>
         <div class="field" style="min-width:160px;"><label>Status</label><select id="filtro-crono-situ"><option value="todas">Todos</option><option value="prevista">Planejado</option><option value="atrasada">Pendente</option><option value="realizada">Realizado</option><option value="cancelada">Cancelado</option><option value="vencidas">Vencidas (realizadas + pendentes)</option></select></div>
-        <div class="field" style="flex:1;min-width:200px;"><label>Buscar</label><input type="text" id="busca-crono" placeholder="Atividade, responsável..." /></div>
+        <div class="field" style="flex:1;min-width:200px;"><label>Buscar</label><input type="text" id="busca-crono" placeholder="Ação, responsável..." /></div>
       </div>
       <div id="crono-tabela"></div>
     </div>
@@ -277,7 +277,6 @@
       <div class="row justify-between mb-16">
         <h3 style="margin:0;">Campanhas e Eleição da CIPA</h3>
         <div class="row">
-          <button id="btn-gerar-dqs" class="btn btn-outline">Gerar DQS quinzenais</button>
           <button id="btn-novo-evento" class="btn btn-primary">+ Nova Ação</button>
         </div>
       </div>
@@ -306,7 +305,7 @@
   <!-- ABA INVESTIMENTO -->
   <section id="tab-investimento" class="tab-content" style="display:none;">
     <div class="row justify-between mb-16">
-      <p class="text-muted small" style="margin:0;flex:1;">Custos lançados nas atividades da gestão escolhida (campo <b>Custo</b> de cada atividade). Atividades canceladas não entram.</p>
+      <p class="text-muted small" style="margin:0;flex:1;">Custos lançados nas Ações da gestão escolhida (campo <b>Custo</b> de cada Ação). Ações canceladas não entram.</p>
       <div class="field" style="min-width:200px;"><label>Tipo</label>
         <select id="filtro-invest-cat"><option value="todas">Todos</option><option>Reunião Ordinária</option><option>Reunião Extraordinária</option><option>DQS</option><option>Eleição da CIPA</option><option>Campanha</option><option>SIPAT</option><option>Investigação de Acidentes</option><option>Inspeção de EPI / Ergonomia</option></select></div>
     </div>
@@ -318,8 +317,8 @@
 <script src="js/supabaseClient.js?v=2026110201"></script>
 <script src="js/cipa-comum.js?v=2026120921"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/investimento.js?v=2026120912"></script>
-<script src="js/calendario.js?v=2026120920"></script>
+<script src="js/investimento.js?v=2026120926"></script>
+<script src="js/calendario.js?v=2026120926"></script>
 <script src="js/cronograma.js?v=2026120921"></script>
 </body>
 </html>

@@ -78,6 +78,8 @@ async function montar(g) {
     barraProgresso("Reuniões mensais realizadas", realizadas, previstas) +
     barraProgresso("Setores inspecionados (últimos 35 dias)", recentes.length, setores.length);
 
+  await montarResumoAcoes(g, hoje);
+
   // Alertas
   const itens = [];
   if (g) {
@@ -90,12 +92,51 @@ async function montar(g) {
       const d = diasAte(e.data_prevista);
       itens.push(alerta(d < 0 ? "⚠️" : "📌", `Eleição: ${e.etapa}`, d < 0 ? `Atrasada ${-d} dia(s) (prevista ${formatarDataBR(e.data_prevista)})` : `Em ${d} dia(s) (${formatarDataBR(e.data_prevista)})`, "eleicao.html", d < 0 ? "var(--danger)" : ""));
     }
-  } else itens.push(alerta("ℹ️", "Nenhuma gestão cadastrada", "Cadastre o mandato em Membros → Gestões para ativar o calendário e a eleição.", "membros.html"));
-  if (mesAtualSituacao) itens.push(alerta(mesAtualSituacao === "Atrasada" ? "⚠️" : "📅", `Reunião deste mês: ${mesAtualSituacao}`, "Calendário de reuniões ordinárias da CIPA.", "calendario.html", mesAtualSituacao === "Atrasada" ? "var(--danger)" : ""));
+  } else itens.push(alerta("ℹ️", "Nenhuma gestão cadastrada", "Cadastre o mandato em Membros → Gestões para ativar o cronograma e a eleição.", "membros.html"));
+  if (mesAtualSituacao) itens.push(alerta(mesAtualSituacao === "Atrasada" ? "⚠️" : "📅", `Reunião deste mês: ${mesAtualSituacao}`, "Cronograma de reuniões ordinárias da CIPA.", "calendario.html", mesAtualSituacao === "Atrasada" ? "var(--danger)" : ""));
   atrasadas.sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 5).forEach((a) => itens.push(alerta("⏰", a.descricao, `Prazo ${formatarDataBR(a.prazo)}${a.responsavel ? " · " + a.responsavel : ""} · ${-diasAte(a.prazo)} dia(s) de atraso`, "plano-acao.html", "var(--danger)")));
   if (atrasadas.length > 5) itens.push(alerta("…", `Mais ${atrasadas.length - 5} ação(ões) atrasada(s)`, "Veja todas no Plano de Ação.", "plano-acao.html"));
   const estab = membros.filter((m) => m.estabilidade_ate && diasAte(m.estabilidade_ate) >= 0 && diasAte(m.estabilidade_ate) <= 60);
   if (estab.length) itens.push(alerta("🛡️", `${estab.length} membro(s) com estabilidade terminando em até 60 dias`, estab.map((m) => m.nome).join(", "), "membros.html"));
   if (!inspMes.length && mesAtual) itens.push(alerta("🔍", "Nenhuma inspeção registrada neste mês", "Registre as inspeções de segurança do mês.", "inspecoes.html"));
   document.getElementById("alertas").innerHTML = itens.length ? itens.join("") : '<div class="empty-state">Nenhum alerta. Tudo em dia.</div>';
+}
+
+
+// ---------------- DQS, Campanhas e Custo (mesma regra do Cronograma) ----------------
+async function montarResumoAcoes(g, hoje) {
+  const box = document.getElementById("resumo-acoes");
+  const sit = (feito, cancelado, data) => (cancelado ? "c" : feito ? "r" : data && data < hoje ? "p" : "a");
+  if (!g) { box.innerHTML = ""; return; }
+  const [dq, vc, vs, ev, sp] = await Promise.all([
+    supabaseClient.from("cipa_dqs").select("acao,significado,data_prevista,status,classificacao").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
+    supabaseClient.from("cipa_vacinacao").select("tema,data_prevista,status,classificacao").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
+    supabaseClient.from("cipa_vacinacao").select("tema,status,classificacao").is("data_prevista", null),
+    supabaseClient.from("cipa_eventos").select("titulo,significado,categoria,data_inicio,data_fim,situacao,classificacao,custo_previsto,custo_real").gte("data_inicio", g.inicio).lte("data_inicio", g.fim),
+    supabaseClient.from("cipa_sipat").select("id,atividades:cipa_sipat_atividades(data,status)").eq("gestao_id", g.id),
+  ]);
+  const sipat = (sp.data || []).flatMap((x) => x.atividades || []).map((a) => ({ s: sit(a.status === "Realizada", a.status === "Cancelada", a.data), o: false }));
+  const obrig = (c, texto, padrao) => (c ? c === "Obrigatória" : padrao ?? classifPorTexto(texto) === "Obrigatória");
+  const dqs = (dq.data || []).map((d) => ({ s: sit(d.status === "Realizado", d.status === "Cancelado", d.data_prevista), o: obrig(d.classificacao, d.acao + " " + (d.significado || "")) }));
+  const camp = [
+    ...(vc.data || []).map((v) => ({ s: sit(v.status === "Realizado", v.status === "Cancelado", v.data_prevista), o: obrig(v.classificacao, "", true) })),
+    ...(vs.data || []).filter((v) => !/extraordin/i.test(v.tema)).map((v) => ({ s: sit(v.status === "Realizado", v.status === "Cancelado", null), o: obrig(v.classificacao, "", true) })),
+    ...(ev.data || []).filter((e) => e.categoria === "Campanha").map((e) => ({ s: sit(e.situacao === "Realizada", e.situacao === "Cancelada", e.data_fim || e.data_inicio), o: obrig(e.classificacao, e.titulo + " " + (e.significado || "")) })),
+  ];
+  const conta = (l) => {
+    const v = l.filter((x) => x.s !== "c");
+    return { t: v.length, r: v.filter((x) => x.s === "r").length, p: v.filter((x) => x.s === "p").length, o: v.filter((x) => x.o).length };
+  };
+  const D = conta(dqs), C = conta(camp), S = conta(sipat);
+  const custos = (ev.data || []).filter((e) => e.situacao !== "Cancelada");
+  const soma = (k) => custos.reduce((t, e) => t + Number(e[k] || 0), 0);
+  const moeda = (n) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const card = (cls, href, valor, rot, sub) => `<a class="indicator-card ${cls}" href="${href}"><div class="value">${valor}</div><div class="label">${rot}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</a>`;
+  box.innerHTML =
+    card("total", "dqs.html", `${D.r}<span class="de"> de ${D.t}</span>`, "DQS realizados", `${D.p} pendente(s) · ${D.o} obrigatório(s)`) +
+    card("total", "calendario.html?aba=eventos", `${C.r}<span class="de"> de ${C.t}</span>`, "Campanhas realizadas", `${C.p} pendente(s) · ${C.o} obrigatória(s)`) +
+    card("total", "sipat.html", `${S.r}<span class="de"> de ${S.t}</span>`, "SIPAT: atividades realizadas", `${S.p} pendente(s)`) +
+    card("pend", "calendario.html", `${D.p + C.p + S.p}`, "Pendentes (DQS + Campanhas + SIPAT)", "") +
+    card("obrig", "calendario.html", `${D.o + C.o}`, "Obrigatórias (Lei 15.377/2026)", "DQS + Campanhas") +
+    card("total", "calendario.html?aba=investimento", moeda(soma("custo_real")), "Custo realizado", `previsto ${moeda(soma("custo_previsto"))}`);
 }

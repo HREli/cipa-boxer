@@ -127,7 +127,7 @@ function renderInvestimento() {
   });
   const max = Math.max(1, ...porMes.map((x) => Math.max(x.prev, x.real)));
   if (!comCusto.length) {
-    box.innerHTML = `<div class="panel empty-state">Nenhum custo lançado ${cat === "todas" ? "" : "em " + escHtml(cat) + " "}nesta gestão. Para lançar, abra a atividade no ✏️ (aba DQS, eventos e campanhas) e preencha <b>Custo</b>.</div>`;
+    box.innerHTML = `<div class="panel empty-state">Nenhum custo lançado ${cat === "todas" ? "" : "em " + escHtml(cat) + " "}nesta gestão. Para lançar, abra a Ação no ✏️ (aba DQS, eventos e campanhas) e preencha <b>Custo</b>.</div>`;
     return;
   }
   box.innerHTML = `

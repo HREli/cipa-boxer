@@ -876,3 +876,8 @@ table thead th { position: sticky; top: 0; z-index: 3; background: #f3f4f6; box-
 .nav-cipa a { text-decoration: none; background: #fff; border: 1px solid var(--border); padding: 9px 16px; border-radius: var(--radius-sm); font-weight: 700; font-size: .82rem; color: var(--text-muted); }
 .nav-cipa a:hover { border-color: var(--navy-2); color: var(--navy); }
 .nav-cipa a.atual { background: linear-gradient(135deg, var(--grafite-2), var(--grafite)); border-color: transparent; color: #fff; }
+
+/* ---- Status em letra colorida (padrão: Planejado, Realizado, Pendente, Cancelado) ---- */
+.st-b { font-size:.9rem; font-weight:700; }
+.st-b-realizada { color:#15803d; } .st-b-cancelada { color:#b91c1c; }
+.st-b-atrasada { color:#c2410c; } .st-b-prevista { color:#6b7280; font-weight:400; }

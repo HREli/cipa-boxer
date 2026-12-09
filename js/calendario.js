@@ -21,7 +21,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   ["filtro-categoria", "filtro-periodo", "filtro-ev-mes", "filtro-ev-situ"].forEach((id) => document.getElementById(id).addEventListener("change", renderEventos));
   document.getElementById("busca-evento").addEventListener("input", renderEventos);
   document.getElementById("btn-novo-evento").addEventListener("click", () => abrirFormEvento(null));
-  document.getElementById("btn-gerar-dqs").addEventListener("click", abrirGerarDqs);
 
   const sel = await montarSeletorGestao(document.getElementById("seletor-gestao"), async (g) => {
     gestaoCal = g;
@@ -207,7 +206,7 @@ function tabelaReunioes(lista, mesAtual) {
 
 function cartaoMes(m, mesAtual) {
   const d = dataDeISO(m.mes);
-  const rotuloSit = { prevista: "Prevista", realizada: "Realizada", atrasada: "Sem ATA", cinza: m.foraDoMandato ? "Fora do mandato" : m.ag ? m.ag.situacao : "-" }[m.situ];
+  const rotuloSit = { prevista: "Planejado", realizada: "Realizado", atrasada: "Pendente (sem ATA)", cinza: m.foraDoMandato ? "Fora do mandato" : m.ag ? m.ag.situacao : "-" }[m.situ];
   const quando = m.foraDoMandato
     ? `Data padrão (${formatarDataBR(m.padrao)}) fora do período da gestão`
     : `${formatarDataBR(m.data)} · ${DIAS_SEMANA[dataDeISO(m.data).getDay()]}${m.hora ? " às " + escHtml(m.hora) : ""}${m.local ? " · " + escHtml(m.local) : ""}`;
@@ -273,10 +272,10 @@ function abrirFormAgenda(mes) {
   const modal = abrirModalHtml(
     `Remarcar · ${nomeMesAno(mes)}`,
     `<div class="field"><label>Situação</label><select id="ag-situacao">
-        <option value="Agendada" ${sit === "Agendada" ? "selected" : ""}>Agendada</option>
-        <option value="Realizada" ${sit === "Realizada" ? "selected" : ""}>Realizada (registro fora do sistema)</option>
+        <option value="Agendada" ${sit === "Agendada" ? "selected" : ""}>Planejado</option>
+        <option value="Realizada" ${sit === "Realizada" ? "selected" : ""}>Realizado (registro fora do sistema)</option>
         <option value="Não necessária" ${sit === "Não necessária" ? "selected" : ""}>Não haverá (não necessária)</option>
-        <option value="Cancelada" ${sit === "Cancelada" ? "selected" : ""}>Cancelada</option></select></div>
+        <option value="Cancelada" ${sit === "Cancelada" ? "selected" : ""}>Cancelado</option></select></div>
     <div class="field mt-16"><label>Data</label><input type="date" id="ag-data" value="${escHtml((ag && ag.data) || padrao)}" />
       <div class="small text-muted" style="margin-top:4px;">Data padrão da gestão: ${formatarDataBR(padrao)}</div></div>
     <div class="row mt-16">
@@ -425,10 +424,10 @@ function renderEventos() {
   tbody.querySelectorAll(".btn-excluir-ev").forEach((b) =>
     b.addEventListener("click", async () => {
       const e = eventosCal.find((x) => x.id === b.dataset.id);
-      if (!e || !confirmarExclusao(`Excluir o evento "${e.titulo}"?`)) return;
+      if (!e || !confirmarExclusao(`Excluir a Ação "${e.titulo}"?`)) return;
       const { error } = await supabaseClient.from("cipa_eventos").delete().eq("id", e.id);
       if (error) return showToast("Não foi possível excluir: " + error.message, "error");
-      showToast("Evento excluído.", "success");
+      showToast("Ação excluída.", "success");
       await carregarDados();
     })
   );

@@ -65,8 +65,8 @@ function statusEtapa(e, prox) {
   return "Prevista";
 }
 function badgeEtapa(st) {
-  const c = { Concluída: "badge-ok", Atrasada: "badge-danger", Próxima: "badge-warn", Prevista: "badge-muted" }[st];
-  return `<span class="badge ${c}">${st}</span>`;
+  const k = { Concluída: ["realizada", "Realizado"], Atrasada: ["atrasada", "Pendente"], Próxima: ["prevista", "Planejado · próxima"], Prevista: ["prevista", "Planejado"] }[st];
+  return `<span class="st-b st-b-${k[0]}">${k[1]}</span>`;
 }
 
 function render() {
@@ -196,15 +196,15 @@ async function exportarPdf() {
   doc.autoTable({
     startY: y,
     head: [["#", "Etapa", "Referência", "Prevista", "Realizada", "Responsável", "Situação"]],
-    body: etapas.map((e, i) => [i + 1, e.etapa, e.referencia || "", e.data_prevista ? formatarDataBR(e.data_prevista) : "sem data", e.data_realizada ? formatarDataBR(e.data_realizada) : "-", e.responsavel || "", statusEtapa(e, prox)]),
+    body: etapas.map((e, i) => [i + 1, e.etapa, e.referencia || "", e.data_prevista ? formatarDataBR(e.data_prevista) : "sem data", e.data_realizada ? formatarDataBR(e.data_realizada) : "-", e.responsavel || "", ({ Concluída: "Realizado", Atrasada: "Pendente", Próxima: "Planejado", Prevista: "Planejado" })[statusEtapa(e, prox)]]),
     styles: { fontSize: 8.5 },
     headStyles: CORES_TABELA_PDF,
     columnStyles: { 0: { cellWidth: 8 }, 3: { cellWidth: 22 }, 4: { cellWidth: 22 }, 6: { cellWidth: 22 } },
     margin: { left: 14, right: 14 },
     didParseCell: (d) => {
       if (d.section === "body" && d.column.index === 6) {
-        if (d.cell.raw === "Atrasada") d.cell.styles.textColor = [220, 38, 38];
-        if (d.cell.raw === "Concluída") d.cell.styles.textColor = [22, 163, 74];
+        if (d.cell.raw === "Pendente") d.cell.styles.textColor = [220, 38, 38];
+        if (d.cell.raw === "Realizado") d.cell.styles.textColor = [22, 163, 74];
       }
     },
   });
