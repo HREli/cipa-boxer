@@ -328,7 +328,7 @@ function renderEventos() {
   const busca = normalizarNome(document.getElementById("busca-evento").value);
   const hoje = hojeISOLocal();
   const lista = eventosCal.filter((e) => {
-    if (!["Campanha", "Eleição da CIPA"].includes(e.categoria)) return false;
+    if (e.categoria !== "Campanha") return false;
     if (cat !== "todas" && e.categoria !== cat) return false;
     if (per === "gestao" && g && (e.data_inicio < g.inicio || e.data_inicio > g.fim)) return false;
     if (per === "futuros" && (e.data_fim || e.data_inicio) < hoje) return false;
@@ -339,7 +339,7 @@ function renderEventos() {
   const outros = (typeof itensCronograma === "function" ? [...itensCronograma(), ...itensSemData()] : []).filter(
     (i) =>
       !String(i.link || "").startsWith("calendario.html?ev=") &&
-      ["Campanha", "Eleição da CIPA"].includes(i.tipo) &&
+      i.tipo === "Campanha" &&
       (cat === "todas" || i.tipo === cat) &&
       (per !== "futuros" || !i.data || (i.fim || i.data) >= hoje) &&
       (!busca || normalizarNome(i.titulo + " " + (i.def || "")).includes(busca))

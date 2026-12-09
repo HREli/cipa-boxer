@@ -43,6 +43,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (acesso.editor) await iniciarNova(params);
   await carregarHistorico();
 
+  const tipoParam = params.get("tipo");
+  if (tipoParam === "Ordinária" || tipoParam === "Extraordinária") {
+    const ft = document.getElementById("filtro-tipo");
+    if (ft) { ft.value = tipoParam; ft.dispatchEvent(new Event("change")); }
+    if (!params.get("ata")) document.querySelector('.tab-btn[data-tab="historico"]')?.click();
+  }
+
   const ataParam = params.get("ata");
   if (ataParam) {
     document.querySelector('.tab-btn[data-tab="historico"]').click();

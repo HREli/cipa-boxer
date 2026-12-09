@@ -2,10 +2,15 @@
 (function () {
   const itens = [
     ["📋 Cronograma geral", "calendario.html", "cronograma"],
-    ["📅 Reuniões mensais", "calendario.html?aba=reunioes", "reunioes"],
-    ["📝 Reunião e ATA", "reuniao.html", ""],
+    ["📅 Reunião Ordinária", "reuniao.html?tipo=Ordinária", ""],
+    ["⚡ Reunião Extraordinária", "reuniao.html?tipo=Extraordinária", ""],
+    ["💬 DQS", "dqs.html", ""],
+    ["🗳️ Eleição da CIPA", "eleicao.html", ""],
+    ["📣 Campanha", "calendario.html?aba=eventos", "eventos"],
+    ["🦺 SIPAT", "sipat.html", ""],
+    ["🚑 Investigação de Acidentes", "acidentes.html", ""],
+    ["🔎 Inspeção de EPI / Ergonomia", "inspecoes.html", ""],
     ["✅ Plano de Ação", "plano-acao.html", ""],
-    ["🗓️ Campanhas e eleição", "calendario.html?aba=eventos", "eventos"],
     ["💰 Custo", "calendario.html?aba=investimento", "investimento"],
   ];
   document.addEventListener("DOMContentLoaded", () => {
@@ -14,7 +19,7 @@
     const arq = location.pathname.split("/").pop() || "index.html";
     const nav = document.createElement("nav");
     nav.className = "nav-cipa";
-    nav.innerHTML = itens.map(([t, h]) => `<a href="${h}" class="${h.split("?")[0] === arq && !h.includes("?") && h !== "calendario.html" ? "atual" : ""}">${t}</a>`).join("");
+    nav.innerHTML = itens.map(([t, h]) => `<a href="${h}" class="${(h.split("?")[0] === arq && (!h.includes("?") ? h !== "calendario.html" : h.split("?")[1].startsWith("tipo=") ? decodeURIComponent(location.search).includes(decodeURIComponent(h.split("?")[1])) || (!location.search.includes("tipo=") && h.includes("Ordinária")) : false)) ? "atual" : ""}">${t}</a>`).join("");
     cont.insertBefore(nav, cont.firstChild);
   });
 })();

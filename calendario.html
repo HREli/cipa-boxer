@@ -221,10 +221,15 @@
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="cronograma">📋 Cronograma geral</button>
-    <button class="tab-btn" data-tab="reunioes">📅 Reuniões mensais</button>
-    <a class="tab-btn tab-link" href="reuniao.html">📝 Reunião e ATA</a>
+    <button class="tab-btn" data-tab="reunioes">📅 Reunião Ordinária</button>
+    <a class="tab-btn tab-link" href="reuniao.html?tipo=Extraordinária">⚡ Reunião Extraordinária</a>
+    <a class="tab-btn tab-link" href="dqs.html">💬 DQS</a>
+    <a class="tab-btn tab-link" href="eleicao.html">🗳️ Eleição da CIPA</a>
+    <button class="tab-btn" data-tab="eventos">📣 Campanha</button>
+    <a class="tab-btn tab-link" href="sipat.html">🦺 SIPAT</a>
+    <a class="tab-btn tab-link" href="acidentes.html">🚑 Investigação de Acidentes</a>
+    <a class="tab-btn tab-link" href="inspecoes.html">🔎 Inspeção de EPI / Ergonomia</a>
     <a class="tab-btn tab-link" href="plano-acao.html">✅ Plano de Ação</a>
-    <button class="tab-btn" data-tab="eventos">🗓️ Campanhas e eleição</button>
     <button class="tab-btn" data-tab="investimento">💰 Custo</button>
   </div>
 
@@ -275,17 +280,17 @@
   <section id="tab-eventos" class="tab-content" style="display:none;">
     <div class="panel">
       <div class="row justify-between mb-16">
-        <h3 style="margin:0;">Campanhas e Eleição da CIPA</h3>
+        <h3 style="margin:0;">Campanha (inclui vacinação)</h3>
         <div class="row">
           <button id="btn-novo-evento" class="btn btn-primary">+ Nova Ação</button>
         </div>
       </div>
-      <p class="text-muted small" style="margin-top:-6px;">Aqui ficam só as Ações dos tipos Campanha e Eleição da CIPA. A vacinação e as etapas da eleição abrem na sua própria tela, em "↗ Abrir". Reuniões, DQS, SIPAT e inspeções têm telas próprias.</p>
+      <p class="text-muted small" style="margin-top:-6px;">Aqui ficam só as Campanhas, incluindo a vacinação (a ficha da vacinação abre em "↗ Abrir"). Eleição da CIPA, SIPAT, DQS, Reuniões e Inspeções têm telas próprias.</p>
       <div id="eventos-resumo" class="indicators" style="margin:0 0 14px;"></div>
       <div class="row mb-16">
         <div class="field" style="min-width:180px;"><label>Ação</label>
           <select id="filtro-categoria"><option value="todas">Todas</option>
-            <option>Campanha</option><option>Eleição da CIPA</option></select></div>
+            <option>Campanha</option></select></div>
         <div class="field" style="min-width:170px;"><label>Mês</label><select id="filtro-ev-mes"><option value="todos">Todos os meses</option></select></div>
         <div class="field" style="min-width:160px;"><label>Status</label><select id="filtro-ev-situ"><option value="todas">Todos</option><option value="prevista">Planejado</option><option value="atrasada">Pendente</option><option value="realizada">Realizado</option><option value="cancelada">Cancelado</option></select></div>
         <div class="field" style="min-width:180px;"><label>Período</label>
@@ -318,7 +323,7 @@
 <script src="js/cipa-comum.js?v=2026120921"></script>
 <script src="js/acesso.js?v=2026112601"></script>
 <script src="js/investimento.js?v=2026120926"></script>
-<script src="js/calendario.js?v=2026120926"></script>
+<script src="js/calendario.js?v=2026120928"></script>
 <script src="js/cronograma.js?v=2026120921"></script>
 </body>
 </html>

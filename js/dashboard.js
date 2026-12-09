@@ -134,7 +134,7 @@ async function montarResumoAcoes(g, hoje) {
   const card = (cls, href, valor, rot, sub) => `<a class="indicator-card ${cls}" href="${href}"><div class="value">${valor}</div><div class="label">${rot}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</a>`;
   box.innerHTML =
     card("total", "dqs.html", `${D.r}<span class="de"> de ${D.t}</span>`, "DQS realizados", `${D.p} pendente(s) · ${D.o} obrigatório(s)`) +
-    card("total", "calendario.html?aba=eventos", `${C.r}<span class="de"> de ${C.t}</span>`, "Campanhas realizadas", `${C.p} pendente(s) · ${C.o} obrigatória(s)`) +
+    card("total", "calendario.html?aba=eventos", `${C.r}<span class="de"> de ${C.t}</span>`, "Campanhas (com vacinação) realizadas", `${C.p} pendente(s) · ${C.o} obrigatória(s)`) +
     card("total", "sipat.html", `${S.r}<span class="de"> de ${S.t}</span>`, "SIPAT: atividades realizadas", `${S.p} pendente(s)`) +
     card("pend", "calendario.html", `${D.p + C.p + S.p}`, "Pendentes (DQS + Campanhas + SIPAT)", "") +
     card("obrig", "calendario.html", `${D.o + C.o}`, "Obrigatórias (Lei 15.377/2026)", "DQS + Campanhas") +

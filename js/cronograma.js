@@ -34,7 +34,7 @@ async function carregarExtrasCronograma(g) {
   cronoExtras = { inspecoes: insp.data || [], etapas: et.data || [], sipat: sp.data || [], dqs: dq.data || [], vacinacao: vc.data || [], vacSemData: vs.data || [] };
 }
 
-// Campanhas de vacinação ainda sem data (o Ministério da Saúde não divulgou): aparecem na aba Campanhas e eleição como "A definir"
+// Campanhas de vacinação ainda sem data (o Ministério da Saúde não divulgou): aparecem na aba Campanhas e vacinação como "A definir"
 function itensSemData() {
   return (cronoExtras.vacSemData || [])
     .filter((v) => !/extraordin/i.test(v.tema))
