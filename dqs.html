@@ -21,6 +21,7 @@
   .badge.st-planejado, .badge.st-realizado, .badge.st-pendente, .badge.st-atrasado, .badge.st-adiado, .badge.st-cancelado { background:transparent; padding:0; font-size:.9rem; }
   .st-planejado { color:#6b7280; } .st-realizado { color:#15803d; font-weight:700; }
   .st-pendente, .st-atrasado, .st-adiado { color:#c2410c; font-weight:700; } .st-cancelado { color:#b91c1c; font-weight:700; }
+  .indicator-card.obrig .value { color:#b91c1c; }
 </style>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#272626" />
@@ -58,7 +59,7 @@
     <p class="text-muted small" style="margin-top:0;">Cada DQS tem o planejamento (tema, data, responsável), o roteiro (como fazer) e o registro do que foi realizado. Clique numa linha para abrir a ficha.</p>
     <div class="indicators" id="resumo-dqs"></div>
     <div class="panel"><div class="table-wrap"><table>
-      <thead><tr><th>Nº</th><th>Ação</th><th>Quando</th><th>Responsável</th><th>Situação</th></tr></thead>
+      <thead><tr><th>Nº</th><th>Ação</th><th>Quando</th><th>Responsável</th><th>Classificação</th><th>Situação</th></tr></thead>
       <tbody id="tabela-dqs"></tbody></table></div>
       <div id="vazio-dqs" class="empty-state" style="display:none;">Nenhum DQS neste filtro.</div></div>
   </section>
@@ -76,7 +77,7 @@
 <script src="js/supabaseClient.js?v=2026110202"></script>
 <script src="js/cipa-comum.js?v=2026120921"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/dqs.js?v=2026120922"></script>
+<script src="js/dqs.js?v=2026120924"></script>
 <script src="js/nav-cipa.js?v=2026120915"></script>
 </body>
 </html>

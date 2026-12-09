@@ -78,6 +78,8 @@ async function carregar() {
 }
 
 let filtroSemResp = false;
+let filtroObrig = false;
+const classifDqs = (r) => (r.classificacao ? (r.classificacao === "Obrigatória" ? "Obrigatória" : "Não obrigatória") : classifPorTexto((r.acao || "") + " " + (r.significado || "")));
 const NOMES_MES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 function filtrar(lista, camposBusca) {
   const ano = Number($("filtro-ano").value);
@@ -105,16 +107,18 @@ function renderDqs() {
   const stAtual = $("filtro-status").value;
   const k = (cls, id, v, rot, on) => `<div class="indicator-card ${cls} clicavel kpi ${on ? "aberto" : ""}" data-f="${id}"><div class="value">${v}</div><div class="label">${rot}</div></div>`;
   $("resumo-dqs").innerHTML =
-    k("total", "todas", todos.length, "DQS no ano", stAtual === "todas" && !filtroSemResp) +
+    k("total", "todas", todos.length, "DQS no ano", stAtual === "todas" && !filtroSemResp && !filtroObrig) +
     k("concluida", "Realizado", cont("Realizado"), "Realizados", stAtual === "Realizado") +
     k("andamento", "Planejado", cont("Planejado"), "Planejados", stAtual === "Planejado") +
     k("atrasada", "Pendente", cont("Pendente"), "Pendentes", stAtual === "Pendente") +
+    k("obrig", "obrig", todos.filter((r) => classifDqs(r) === "Obrigatória").length, "Obrigatórios (lei)", filtroObrig) +
     k("total", "semresp", todos.filter((r) => !r.responsavel).length, "Sem responsável", filtroSemResp);
   $("resumo-dqs").querySelectorAll(".kpi").forEach((c) =>
     c.addEventListener("click", () => {
       const f = c.dataset.f;
       filtroSemResp = f === "semresp" && !filtroSemResp;
-      $("filtro-status").value = f === "semresp" ? "todas" : $("filtro-status").value === f ? "todas" : f;
+      filtroObrig = f === "obrig" && !filtroObrig;
+      $("filtro-status").value = f === "semresp" || f === "obrig" ? "todas" : $("filtro-status").value === f ? "todas" : f;
       render();
       $("tabela-dqs").closest(".panel").scrollIntoView({ behavior: "smooth", block: "start" });
     })
@@ -122,7 +126,7 @@ function renderDqs() {
   const selMes = $("filtro-mes"), mesAtual = selMes.value || "todos";
   const meses = [...new Set(todos.map((r) => String(r.data_prevista || "").slice(5, 7)).filter(Boolean))].sort();
   selMes.innerHTML = '<option value="todos">Todos os meses</option>' + meses.map((m) => `<option value="${m}" ${m === mesAtual ? "selected" : ""}>${NOMES_MES[Number(m) - 1]}</option>`).join("");
-  const lista = filtrar(listaDqs, ["acao", "responsavel", "frase", "significado"]);
+  const lista = filtrar(listaDqs, ["acao", "responsavel", "frase", "significado"]).filter((r) => !filtroObrig || classifDqs(r) === "Obrigatória");
   $("vazio-dqs").style.display = lista.length ? "none" : "block";
   $("tabela-dqs").innerHTML = lista
     .map(
@@ -130,6 +134,7 @@ function renderDqs() {
       <td>${escHtml(r.ordem || "")}</td><td><b>${escHtml(r.acao)}</b><div class="small text-muted">${escHtml((r.significado || "").slice(0, 110))}${(r.significado || "").length > 110 ? "…" : ""}</div></td>
       <td style="white-space:nowrap;">${r.data_prevista ? formatarDataBR(r.data_prevista) : "-"}${r.data_realizada ? `<div class="small text-muted">feito em ${formatarDataBR(r.data_realizada)}</div>` : ""}</td>
       <td>${r.responsavel ? escHtml(r.responsavel) : '<span class="text-muted small">a definir</span>'}</td>
+      <td>${classifDqs(r) === "Obrigatória" ? `<b style="color:#b91c1c;">Obrigatória</b><div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(r.base_legal || BASE_LEGAL_PADRAO)}</div>` : "Não obrigatória"}</td>
       <td>${badgeSit(r)}</td></tr>`
     )
     .join("");
