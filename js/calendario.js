@@ -353,7 +353,7 @@ function renderEventos() {
         <td><span class="badge ${classeCategoria(i.tipo)}">${escHtml(i.tipo)}</span></td>
         <td><b>${escHtml(i.titulo)}</b></td>
         <td class="small text-muted">${escHtml(i.def || "")}</td>
-        <td style="text-align:center;">${cl === "Obrigatória" ? '<b style="color:#b91c1c;">Obrigatória</b>' : cl ? "Não obrigatória" : '<span class="text-muted">—</span>'}${cl === "Obrigatória" && i.baseLegal ? `<div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(i.baseLegal)}</div>` : ""}</td>
+        <td style="text-align:center;">${cl === "Obrigatória" ? '<b style="color:#b91c1c;">Obrigatória</b>' : cl ? "Não obrigatória" : '<span class="text-muted">—</span>'}${cl === "Obrigatória" ? `<div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(i.baseLegal || BASE_LEGAL_PADRAO)}</div>` : ""}</td>
         <td style="text-align:center;white-space:nowrap;"><span class="st-b st-b-${i.situ}">${ROTULO_SITU[i.situ]}</span></td>
         <td style="white-space:nowrap;"><a class="btn-mini" href="${escHtml(i.link || "#")}" title="Abrir no painel de ${escHtml(i.tipo)}">↗ Abrir</a>${acesso.editor && i.tipo === "Campanha" && String(i.link || "").startsWith("dqs.html?vac=") ? ` <a class="btn-mini" href="${escHtml(i.link)}&dup=1" title="Duplicar">📄</a>` : ""}</td>
       </tr>` };
@@ -370,7 +370,7 @@ function renderEventos() {
         <td><span class="badge ${classeCategoria(e.categoria)}">${escHtml(e.categoria)}</span></td>
         <td><b>${escHtml(partesTitulo(e).titulo)}</b></td>
         <td class="small text-muted">${escHtml(partesTitulo(e).sig)}</td>
-        <td style="text-align:center;">${cl === "Obrigatória" ? '<b style="color:#b91c1c;">Obrigatória</b>' : cl ? "Não obrigatória" : '<span class="text-muted">—</span>'}${cl === "Obrigatória" && e.base_legal ? `<div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(e.base_legal)}</div>` : ""}</td>
+        <td style="text-align:center;">${cl === "Obrigatória" ? '<b style="color:#b91c1c;">Obrigatória</b>' : cl ? "Não obrigatória" : '<span class="text-muted">—</span>'}${cl === "Obrigatória" ? `<div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(e.base_legal || BASE_LEGAL_PADRAO)}</div>` : ""}</td>
         <td style="text-align:center;white-space:nowrap;">${st}</td>
         <td style="white-space:nowrap;"><button class="btn-mini btn-editar-ev" data-id="${e.id}" title="Editar">✏️</button> <button class="btn-mini btn-duplicar-ev" data-id="${e.id}" title="Duplicar">📄</button> <button class="btn-mini btn-excluir-ev" data-id="${e.id}" title="Excluir">🗑️</button></td>
       </tr>` };

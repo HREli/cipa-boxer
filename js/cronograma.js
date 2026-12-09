@@ -45,7 +45,7 @@ function itensSemData() {
       data: "",
       situ: v.status === "Realizado" ? "realizada" : v.status === "Cancelado" ? "cancelada" : "prevista",
       classif: normClassif(v.classificacao || "Obrigatória"),
-      baseLegal: v.base_legal || "",
+      baseLegal: baseObrig(v.classificacao || "Obrigatória", v.base_legal),
       link: "dqs.html?vac=" + v.id,
     }));
 }
@@ -60,6 +60,8 @@ function situPorData(feita, cancelada, data, pendente) {
 function tipoDoEvento(cat) {
   return TIPOS_CRONO.some((t) => t.tipo === cat) ? cat : "Campanha";
 }
+// Toda ação obrigatória mostra a base legal: a gravada ou, se não houver, a Lei 15.377/2026
+const baseObrig = (classif, base) => (base || (classif === "Obrigatória" ? BASE_LEGAL_PADRAO : ""));
 const normClassif = (c) => (c === "Obrigatória" ? c : c ? "Não obrigatória" : "");
 
 // Junta tudo numa lista única (somente consulta)
@@ -137,7 +139,7 @@ function itensCronograma() {
       dataReal: d.status === "Realizado" ? d.data_realizada || "" : "",
       situ: situPorData(d.status === "Realizado", d.status === "Cancelado", d.data_prevista, d.status === "Pendente"),
       classif: normClassif(d.classificacao || (typeof classifSugerida === "function" ? classifSugerida({ titulo: d.acao, significado: d.significado, categoria: "DQS" }) : "")),
-      baseLegal: d.base_legal || "",
+      baseLegal: baseObrig(normClassif(d.classificacao || (typeof classifSugerida === "function" ? classifSugerida({ titulo: d.acao, significado: d.significado, categoria: "DQS" }) : "")), d.base_legal),
       link: "dqs.html?dqs=" + d.id,
     })
   );
@@ -150,7 +152,7 @@ function itensCronograma() {
       dataReal: v.status === "Realizado" ? v.data_realizada || "" : "",
       situ: situPorData(v.status === "Realizado", v.status === "Cancelado", v.data_prevista, v.status === "Pendente"),
       classif: normClassif(v.classificacao || "Obrigatória"),
-      baseLegal: v.base_legal || "",
+      baseLegal: baseObrig(v.classificacao || "Obrigatória", v.base_legal),
       link: "dqs.html?vac=" + v.id,
     })
   );
