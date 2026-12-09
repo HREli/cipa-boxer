@@ -68,7 +68,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       b.classList.add("active");
       abaAtual = b.dataset.tab;
       $("tab-calendario").style.display = abaAtual === "calendario" ? "block" : "none";
-      $("tab-lista").style.display = abaAtual === "lista" ? "block" : "none";
       $("tab-custo").style.display = abaAtual === "custo" ? "block" : "none";
     })
   );
@@ -171,8 +170,7 @@ function render() {
   const selMes = $("filtro-mes"), mesAtual = selMes.value || "todos";
   const meses = [...new Set(todos.map((x) => x.mes).filter(Boolean))].sort((a, b) => a - b);
   selMes.innerHTML = '<option value="todos">Todos os meses</option>' + meses.map((m) => { const v = String(m).padStart(2, "0"); return `<option value="${v}" ${v === mesAtual ? "selected" : ""}>${NOMES_MES[m - 1]}</option>`; }).join("");
-  renderCalendario();
-  renderLista();
+  renderCronograma();
   renderCusto();
 }
 
@@ -184,32 +182,38 @@ function chipItem(it) {
     <span class="dia">${diaMes(it.data).slice(0, 5)}</span>
     <span class="nome ${it.temaDefinir ? "tema-definir" : ""}">${escHtml(it.nome)}<span class="sub">${escHtml(sub)}</span>${cs}</span>${badgeSit(it)}</div>`;
 }
-function renderCalendario() {
-  const l = listaFiltrada();
-  const porMes = new Map();
-  l.forEach((x) => { const m = x.mes || 0; if (!porMes.has(m)) porMes.set(m, []); porMes.get(m).push(x); });
-  const meses = $("filtro-mes").value === "todos" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0] : [Number($("filtro-mes").value)];
-  $("cal-grade").innerHTML = meses
-    .filter((m) => m !== 0 || porMes.has(0))
-    .map((m) => {
-      const its = porMes.get(m) || [];
-      return `<div class="cal-mes"><h4>${m ? NOMES_MES[m - 1] : "Sem data"} <small>${its.length} ação(ões)</small></h4>${its.length ? its.map(chipItem).join("") : '<div class="cal-vazio">Nada planejado.</div>'}</div>`;
-    })
-    .join("");
-  $("cal-grade").querySelectorAll(".cal-item").forEach((el) => el.addEventListener("click", () => abrirItem(el.dataset.id, el.dataset.o)));
+const SIGLA_MES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+const SITU_CLASSE = { Planejado: "prevista", Realizado: "realizada", Pendente: "atrasada", Cancelado: "cancelada" };
+function tipoRotulo(x) {
+  if (x.categoria === "Campanha") return "📣 Campanha";
+  if (x.categoria === "Evento") return "🎉 Evento / data comemorativa";
+  if (x.categoria === "Holerite") return "🧾 Frase no holerite";
+  return /sipat/i.test(x.nome) ? "🦺 SIPAT" : "💬 DQS";
 }
-function renderLista() {
+// Mesmo layout do Cronograma geral da CIPA: mês à esquerda, uma linha por ação
+function renderCronograma() {
   const l = listaFiltrada();
-  $("vazio-endo").style.display = l.length ? "none" : "block";
-  $("tabela-endo").innerHTML = l
-    .map(
-      (x) => `<tr class="linha-endo" data-id="${escHtml(x.id)}" data-o="${x.origem}"><td>${x.data ? formatarDataBR(x.data) : '<span class="text-muted">sem data</span>'}</td>
-      <td><b class="${x.temaDefinir ? "tema-definir" : ""}">${escHtml(x.nome)}</b>${x.tema ? `<div class="small text-muted">${escHtml(x.tema)}</div>` : ""}</td><td>${escHtml(x.categoria)}${x.origem === "cipa" ? ' <span class="small text-muted">(sistema CIPA)</span>' : ""}</td>
-      <td>${escHtml(x.responsavel || "")}</td><td class="num">${x.origem === "endo" ? (x.custoReal != null ? `<span class="real">${moeda(x.custoReal)}</span>` : '<span class="text-muted">-</span>') : ""}</td>
-      <td class="num">${x.origem === "endo" ? (x.custo != null ? `<span class="prev">${moeda(x.custo)}</span>` : x.custoPendente ? '<span class="text-muted">A definir</span>' : "") : ""}</td><td>${badgeSit(x)}</td></tr>`
-    )
-    .join("");
-  $("tabela-endo").querySelectorAll(".linha-endo").forEach((tr) => tr.addEventListener("click", () => abrirItem(tr.dataset.id, tr.dataset.o)));
+  const tab = $("crono-tabela");
+  if (!l.length) { tab.innerHTML = '<div class="empty-state">Nenhuma ação com esses filtros.</div>'; return; }
+  const porMes = {};
+  l.forEach((x) => (porMes[x.mes || 0] = porMes[x.mes || 0] || []).push(x));
+  const linhas = Object.keys(porMes).map(Number).sort((a, b) => (a || 99) - (b || 99)).map((m) =>
+    porMes[m].map((x, k) => {
+      const sub = [x.tema, x.origem === "cipa" ? "do sistema CIPA" : ""].filter(Boolean).join(" · ");
+      const s = statusExibido(x);
+      const real = x.origem === "endo" ? (x.custoReal != null ? `<span class="real">${moeda(x.custoReal)}</span>` : '<span class="text-muted">-</span>') : "";
+      const prev = x.origem === "endo" ? (x.custo != null ? `<span class="prev">${moeda(x.custo)}</span>` : x.custoPendente ? '<span class="text-muted">A definir</span>' : "") : "";
+      return `<tr class="crono-linha${k === 0 ? " crono-1a" : ""}" data-id="${escHtml(x.id)}" data-o="${x.origem}" title="Abrir">
+        ${k === 0 ? `<td class="crono-mes" rowspan="${porMes[m].length}">${m ? SIGLA_MES[m - 1] : "—"}</td>` : ""}
+        <td class="crono-dr">${x.data ? formatarDataBR(x.data).slice(0, 5) : '<span class="text-muted">-</span>'}</td>
+        <td>${tipoRotulo(x)}</td>
+        <td class="${x.temaDefinir ? "tema-definir" : ""}"><b>${escHtml(x.nome)}</b>${sub ? ` <span class="crono-def">· ${escHtml(sub)}</span>` : ""}</td>
+        <td>${escHtml(x.responsavel || "")}</td>
+        <td class="num">${real}</td><td class="num">${prev}</td>
+        <td class="crono-st"><span class="st-b st-b-${SITU_CLASSE[s]}">${s}</span></td></tr>`;
+    }).join("")).join("");
+  tab.innerHTML = `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:70px;">Mês</th><th style="width:70px;">Data</th><th style="width:190px;">Tipo</th><th>Ação</th><th style="width:110px;">Quem executa</th><th style="width:110px;">Custo real</th><th style="width:110px;">Previsto</th><th style="width:110px;">Status</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  tab.querySelectorAll("tr.crono-linha").forEach((tr) => tr.addEventListener("click", () => abrirItem(tr.dataset.id, tr.dataset.o)));
 }
 function abrirItem(id, origem) {
   if (origem === "cipa") {

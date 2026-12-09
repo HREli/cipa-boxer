@@ -34,6 +34,16 @@
   .real { font-weight: 800; font-size: 1rem; color: #111; }
   .prev { color: #6b7280; font-size: .82rem; }
   .tema-definir { color: #b91c1c; font-weight: 700; }
+  .crono-final { width:100%; border-collapse:collapse; background:#fff; font-size:.9rem; }
+  .crono-final th, .crono-final td { border:1px solid #cfd4da; padding:9px 12px; vertical-align:middle; font-weight:400; color:#1f2937; }
+  .crono-final thead th { background:#f3f4f6; text-align:center; font-weight:700; color:#111827; }
+  .crono-final td.crono-mes { text-align:center; font-weight:700; background:#f9fafb; font-size:1rem; letter-spacing:.04em; }
+  .crono-final td.crono-st, .crono-final td.crono-dr { text-align:center; }
+  .crono-final tr.crono-linha { cursor:pointer; }
+  .crono-final tr.crono-linha:hover td:not(.crono-mes) { background:#f9fafb; }
+  .crono-final tr.crono-1a td { border-top:2px solid #6b7280; }
+  .crono-final .crono-def { color:#6b7280; }
+  .crono-final td.tema-definir, .crono-final td.tema-definir b { color:#b91c1c; }
   .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; margin: 6px 0 12px; }
   .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
   .tab-link{text-decoration:none;display:inline-block}
@@ -58,7 +68,6 @@
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="calendario">📋 Cronograma geral</button>
-    <button class="tab-btn" data-tab="lista">☰ Lista</button>
     <a class="tab-btn tab-link" href="index.html">🛡️ CIPA</a>
     <button class="tab-btn" data-tab="custo">💰 Custo</button>
   </div>
@@ -86,7 +95,7 @@
     <span style="color:#b91c1c;font-weight:700;">Vermelho = DQS com tema a definir</span>
   </div>
 
-  <section id="tab-calendario" class="tab-content"><div class="cal-grade" id="cal-grade"></div></section>
+  <section id="tab-calendario" class="tab-content"><div id="crono-tabela"></div></section>
 
   <section id="tab-custo" class="tab-content" style="display:none;">
     <p class="text-muted small" style="margin-top:0;">O custo <b>real</b> é o que de fato foi gasto (preencha na ficha de cada ação). O <b>previsto</b> vem do planejamento. Respeita os filtros acima.</p>
@@ -99,18 +108,13 @@
       <tbody id="tabela-custo-cat"></tbody></table></div></div>
   </section>
 
-  <section id="tab-lista" class="tab-content" style="display:none;">
-    <div class="panel"><div class="table-wrap"><table>
-      <thead><tr><th>Quando</th><th>Ação</th><th>Tipo</th><th>Quem executa</th><th class="num">Custo real</th><th class="num">Previsto</th><th>Situação</th></tr></thead>
-      <tbody id="tabela-endo"></tbody></table></div>
-      <div id="vazio-endo" class="empty-state" style="display:none;">Nenhuma ação neste filtro.</div></div>
-  </section>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/supabaseClient.js?v=2026110202"></script>
 <script src="js/cipa-comum.js?v=2026120930"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/endomarketing.js?v=2026121002"></script>
+<script src="js/endomarketing.js?v=2026121003"></script>
 </body>
 </html>
