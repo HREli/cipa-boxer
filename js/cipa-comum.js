@@ -226,3 +226,21 @@ function baseLegalHtml(txt) {
   if (conhecida) return `<a href="${conhecida.url}" target="_blank" rel="noopener">${escHtml(t)} ↗</a>`;
   return `${escHtml(t)} <span class="small text-muted">(informada pelo usuário, sem validação)</span>`;
 }
+
+// Classificação automática pelo texto (título + definição): temas da Lei 15.377/2026
+const RE_TEMA_LEGAL = /vacin|hpv|c[âa]ncer de (mama|colo|pr[óo]stata)|c[âa]ncer do colo|colo do [úu]tero|mama\b|pr[óo]stata|outubro rosa|novembro azul|mar[çc]o lil[áa]s|lil[áa]s e azul/i;
+const classifPorTexto = (texto) => (RE_TEMA_LEGAL.test(texto || "") ? "Obrigatória" : "Não obrigatória");
+// Preenche a classificação (e a base legal) sozinha enquanto a pessoa não escolher à mão
+function ligarClassifAuto(modal, ids) {
+  const sel = modal.querySelector("#" + ids.classif), base = ids.base ? modal.querySelector("#" + ids.base) : null;
+  if (!sel) return;
+  let manual = false;
+  sel.addEventListener("change", () => { manual = true; });
+  const texto = () => ids.campos.map((i) => (modal.querySelector("#" + i) || {}).value || "").join(" ");
+  const aplicar = () => {
+    if (manual) return;
+    sel.value = classifPorTexto(texto());
+    if (base && sel.value === "Obrigatória" && !base.value.trim()) base.value = BASE_LEGAL_PADRAO;
+  };
+  ids.campos.forEach((i) => { const el = modal.querySelector("#" + i); if (el) { el.addEventListener("input", aplicar); el.addEventListener("change", aplicar); } });
+}

@@ -252,6 +252,7 @@ function abrirDqs(id) {
   );
   ligarAnexos(modal, anexos);
   ligarBaseLegal(modal, "f-class", "f-base");
+  if (novo || !r.classificacao) ligarClassifAuto(modal, { classif: "f-class", base: "f-base", campos: ["f-acao", "f-sig"] });
   modal.querySelector("#f-fechar").onclick = fecharModalHtml;
   if (!acesso.editor) return;
   const ex = modal.querySelector("#f-excluir");

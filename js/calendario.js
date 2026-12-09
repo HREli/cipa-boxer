@@ -289,13 +289,15 @@ function renderEventos() {
     .map((e) => {
       const passado = (e.data_fim || e.data_inicio) < hoje;
       const periodo = e.data_fim && e.data_fim !== e.data_inicio ? `${formatarDataBR(e.data_inicio)} a ${formatarDataBR(e.data_fim)}` : formatarDataBR(e.data_inicio);
+      const cl = classifDe(e);
+      const st = ROTULO_SIT_EV[e.situacao || "Prevista"] || "Planejado";
       return `<tr class="${passado ? "evento-passado" : ""}">
         <td style="white-space:nowrap;"><b>${periodo}</b><div class="small text-muted">${DIAS_SEMANA[dataDeISO(e.data_inicio).getDay()]}</div></td>
         <td><span class="badge ${classeCategoria(e.categoria)}">${escHtml(e.categoria)}</span></td>
-        <td><b>${escHtml(partesTitulo(e).titulo)}</b> ${seloClassif(classifDe(e))} <span class="badge ${e.situacao === "Realizada" ? "badge-ok" : "badge-muted"}">${ROTULO_SIT_EV[e.situacao || "Prevista"] || "Planejado"}</span></td>
-        <td class="small text-muted">${escHtml(partesTitulo(e).sig)}${classifDe(e) === "Obrigatória" && e.base_legal ? `<div>⚖️ ${baseLegalHtml(e.base_legal)}</div>` : ""}</td>
-        <td class="small">${e.responsavel ? `<b>${escHtml(e.responsavel)}</b>` : '<span class="text-muted">—</span>'}${e.apoio ? `<div class="text-muted">apoio: ${escHtml(e.apoio)}</div>` : ""}</td>
-        <td class="small num" style="white-space:nowrap;">${e.custo_real != null ? `<b>${moeda(e.custo_real)}</b>` : e.custo_previsto != null ? "" : '<span class="text-muted">—</span>'}${e.custo_previsto != null ? `<div class="text-muted">previsto ${moeda(e.custo_previsto)}</div>` : ""}</td>
+        <td><b>${escHtml(partesTitulo(e).titulo)}</b></td>
+        <td class="small text-muted">${escHtml(partesTitulo(e).sig)}</td>
+        <td style="text-align:center;">${cl === "Obrigatória" ? '<b style="color:#b91c1c;">Obrigatória</b>' : cl ? "Não obrigatória" : '<span class="text-muted">—</span>'}${cl === "Obrigatória" && e.base_legal ? `<div class="small" style="color:#b91c1c;">⚖️ ${baseLegalHtml(e.base_legal)}</div>` : ""}</td>
+        <td style="text-align:center;white-space:nowrap;">${st}</td>
         <td style="white-space:nowrap;"><button class="btn-mini btn-editar-ev" data-id="${e.id}" title="Editar">✏️</button> <button class="btn-mini btn-excluir-ev" data-id="${e.id}" title="Excluir">🗑️</button></td>
       </tr>`;
     })
@@ -329,8 +331,7 @@ async function abrirFormEvento(id) {
       <div class="field"><label>Tipo</label><select id="ev-cat">${opcoesLista(CATEGORIAS_EVENTO, e.categoria)}</select></div>
       <div class="field"><label>Classificação</label><select id="ev-classif">${CLASSIF_OPCOES.map((c) => `<option value="${c}" ${classifDe(e) === c ? "selected" : ""}>${c === "Obrigatória" ? "Obrigatória (Lei 15.377/2026)" : c}</option>`).join("")}</select>
         <div class="small text-muted">Obrigatória: vacinação oficial, HPV e cânceres de mama, colo do útero e próstata.</div></div>
-      <div class="field"><label>Situação</label><select id="ev-sit">${["Prevista", "Realizada", "Pendente", "Cancelada"].map((v) => `<option value="${v}" ${sit === v ? "selected" : ""}>${ROTULO_SIT_EV[v]}</option>`).join("")}</select>
-        <div class="small text-muted">Planejado / Realizado / Pendente / Cancelado</div></div>
+      <div class="field"><label>Situação</label><select id="ev-sit">${["Prevista", "Realizada", "Pendente", "Cancelada"].map((v) => `<option value="${v}" ${sit === v ? "selected" : ""}>${ROTULO_SIT_EV[v]}</option>`).join("")}</select></div>
       <div class="field field-full"><label>Base legal (aparece quando a ação é obrigatória)</label><input type="text" id="ev-base" list="dl-base-ev" value="${escHtml(e.base_legal || "")}" placeholder="${escHtml(BASE_LEGAL_PADRAO)}" /><datalist id="dl-base-ev">${BASES_LEGAIS.map((b) => `<option value="${escHtml(b.texto)}"></option>`).join("")}</datalist>
         <div class="small text-muted">Se for obrigatória por outro motivo, digite a base legal. O que for digitado aparece como "informada pelo usuário, sem validação".</div></div>
       <div class="field field-full"><label>Frase de conscientização para o holerite</label><textarea id="ev-hol" rows="2" placeholder="Para campanhas como Janeiro Branco, Maio Amarelo...">${escHtml(e.frase_holerite || "")}</textarea></div>
@@ -357,6 +358,8 @@ async function abrirFormEvento(id) {
   const ajBase = () => { if (selCl.value === "Obrigatória" && !inBase.value.trim()) inBase.value = BASE_LEGAL_PADRAO; };
   selCl.addEventListener("change", ajBase);
   ajBase();
+  // classificação automática pelo título e pela definição (só até a pessoa escolher à mão)
+  if (!id || !e.classificacao) ligarClassifAuto(modal, { classif: "ev-classif", base: "ev-base", campos: ["ev-titulo", "ev-sig"] });
   modal.querySelector("#ev-cancelar").onclick = fecharModalHtml;
   modal.querySelector("#ev-salvar").onclick = async () => {
     const prev = numOuNulo(modal.querySelector("#ev-prev").value);
