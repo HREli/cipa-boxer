@@ -158,25 +158,23 @@ function renderReunioes() {
 
 function tabelaReunioes(lista, mesAtual) {
   const SIGLAS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+  const NCOL = 11;
+  // células de presentes e ausentes (os números abrem a lista de nomes numa linha logo abaixo)
+  const celulasPres = (ata) => {
+    if (!ata) return '<td class="c">—</td><td class="c">—</td>';
+    const r = resumoPresenca(ata), alvo = `pl-${ata.id}`;
+    return `<td class="c"><button class="num-pres ok" data-ata="${ata.id}" data-modo="presentes" data-alvo="${alvo}"><b>${r.presentes.length}</b> ▾</button></td>
+      <td class="c"><button class="num-pres ${r.ausentes.length ? "falta" : ""}" data-ata="${ata.id}" data-modo="ausentes" data-alvo="${alvo}"><b>${r.ausentes.length}</b> ▾</button></td>`;
+  };
+  const celulaAta = (ata) => (!ata ? '<td class="c">—</td>' : ata.arquivo_assinado_url ? `<td class="c"><a class="st-b st-b-realizada" href="${escHtml(ata.arquivo_assinado_url)}" target="_blank" rel="noopener">Assinada</a></td>` : '<td class="c"><span class="st-b st-b-atrasada">Aguardando</span></td>');
+  const linhaNomes = (ata) => (ata ? `<tr class="tr-nomes" style="display:none;"><td colspan="${NCOL}"><div class="pres-lista" id="pl-${ata.id}" style="display:none;"></div></td></tr>` : "");
   const linhas = lista
     .map((m) => {
       const d = dataDeISO(m.mes);
       const chave = m.situ === "cinza" ? "cancelada" : m.situ;
       const rot = m.situ === "cinza" ? (m.foraDoMandato ? "Fora do mandato" : /cancel/i.test(m.ag && m.ag.situacao) ? "Cancelado" : (m.ag && m.ag.situacao) || "Cancelado") : { prevista: "Planejado", realizada: "Realizado", atrasada: "Pendente" }[m.situ];
-      const quando = m.foraDoMandato
-        ? `Data padrão (${formatarDataBR(m.padrao)}) fora do período da gestão`
-        : `${formatarDataBR(m.data)} · ${DIAS_SEMANA[dataDeISO(m.data).getDay()]}${m.hora ? " às " + escHtml(m.hora) : ""}${m.local ? " · " + escHtml(m.local) : ""}`;
+      const quando = m.foraDoMandato ? `${formatarDataBR(m.padrao)} (fora da gestão)` : `${formatarDataBR(m.data)} · ${DIAS_SEMANA[dataDeISO(m.data).getDay()]}${m.hora ? " às " + escHtml(m.hora) : ""}`;
       const remarcada = m.ag && m.ag.data && m.ag.data !== m.padrao ? ' <span class="tag-remarcada">remarcada</span>' : "";
-      let pres = "";
-      if (m.ata) {
-        const r = resumoPresenca(m.ata);
-        const alvo = `pl-${m.ata.id}`;
-        pres = `<div class="pres-nums" style="margin-top:6px;">
-          <button class="num-pres ok" data-ata="${m.ata.id}" data-modo="presentes" data-alvo="${alvo}"><b>${r.presentes.length}</b> presentes ▾</button>
-          <button class="num-pres ${r.ausentes.length ? "falta" : ""}" data-ata="${m.ata.id}" data-modo="ausentes" data-alvo="${alvo}"><b>${r.ausentes.length}</b> ausentes ▾</button>
-          ${m.ata.arquivo_assinado_url ? `<a class="badge badge-ok" href="${escHtml(m.ata.arquivo_assinado_url)}" target="_blank" rel="noopener">ATA assinada</a>` : '<span class="badge badge-warn">Aguardando ATA assinada</span>'}
-        </div><div class="pres-lista" id="${alvo}" style="display:none;"></div>`;
-      }
       const botoes = [];
       if (m.ata) botoes.push(`<a class="btn-mini" href="reuniao.html?ata=${m.ata.id}">Ver ATA</a>`);
       else if (acesso.editor && m.situ !== "cinza") botoes.push(`<a class="btn-mini" href="reuniao.html?data=${m.data}">Registrar ATA</a>`);
@@ -186,17 +184,20 @@ function tabelaReunioes(lista, mesAtual) {
       let h = `<tr class="crono-1a">
         <td class="crono-mes" rowspan="${nl}">${SIGLAS[d.getMonth()]}</td>
         <td class="crono-acao">📅 Reunião Ordinária</td>
-        <td class="crono-desc">${quando}${remarcada}${m.ag && m.ag.observacao ? `<div class="crono-def">${escHtml(m.ag.observacao)}</div>` : ""}${pres}</td>
+        <td class="crono-desc">Reunião do mês de ${MESES[d.getMonth()]}${remarcada}${m.ag && m.ag.observacao ? `<div class="crono-def">${escHtml(m.ag.observacao)}</div>` : ""}</td>
+        <td class="c">${quando}</td>
+        <td>${m.local ? escHtml(m.local) : "—"}</td>
         <td class="crono-st"><span class="st-b st-b-${chave}">${escHtml(rot)}</span></td>
         <td class="crono-dr">${dataReal}</td>
-        <td style="white-space:nowrap;text-align:center;">${botoes.join(" ")}</td></tr>`;
+        ${celulasPres(m.ata)}${celulaAta(m.ata)}
+        <td style="white-space:nowrap;text-align:center;">${botoes.join(" ")}</td></tr>${linhaNomes(m.ata)}`;
       m.extras.forEach((a) => {
-        h += `<tr><td class="crono-acao">⚡ Reunião Extraordinária</td><td class="crono-desc">${formatarDataBR(a.data_reuniao)} · ${DIAS_SEMANA[dataDeISO(a.data_reuniao).getDay()]}</td><td class="crono-st"><span class="st-b st-b-realizada">Realizado</span></td><td class="crono-dr">${formatarDataBR(a.data_reuniao)}</td><td style="text-align:center;"><a class="btn-mini" href="reuniao.html?ata=${a.id}">Ver ATA</a></td></tr>`;
+        h += `<tr><td class="crono-acao">⚡ Reunião Extraordinária</td><td class="crono-desc">Reunião extraordinária de ${MESES[d.getMonth()]}</td><td class="c" style="white-space:nowrap;">${formatarDataBR(a.data_reuniao)} · ${DIAS_SEMANA[dataDeISO(a.data_reuniao).getDay()]}${a.hora ? " às " + escHtml(a.hora) : ""}</td><td>${a.local ? escHtml(a.local) : "—"}</td><td class="crono-st"><span class="st-b st-b-realizada">Realizado</span></td><td class="crono-dr">${formatarDataBR(a.data_reuniao)}</td>${celulasPres(a)}${celulaAta(a)}<td style="text-align:center;"><a class="btn-mini" href="reuniao.html?ata=${a.id}">Ver ATA</a></td></tr>${linhaNomes(a)}`;
       });
       return h;
     })
     .join("");
-  return `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:70px;">Mês</th><th style="width:190px;">Ação</th><th>Descrição / Definição</th><th style="width:120px;">Status</th><th style="width:130px;">Data realização</th><th style="width:150px;"></th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  return `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:60px;">Mês</th><th style="width:170px;">Ação</th><th style="min-width:200px;">Descrição</th><th style="width:150px;">Data prevista</th><th style="width:150px;">Local</th><th style="width:100px;">Status</th><th style="width:100px;">Data realização</th><th style="width:80px;">Presentes</th><th style="width:80px;">Ausentes</th><th style="width:100px;">ATA</th><th style="width:130px;"></th></tr></thead><tbody>${linhas}</tbody></table></div>`;
 }
 
 function cartaoMes(m, mesAtual) {
@@ -239,11 +240,14 @@ function cartaoMes(m, mesAtual) {
 function abrirNomes(btn) {
   const alvo = document.getElementById(btn.dataset.alvo);
   const chave = btn.dataset.modo;
+  const trNomes = alvo.closest("tr.tr-nomes");
   if (alvo.dataset.aberto === chave && alvo.style.display !== "none") {
     alvo.style.display = "none";
     alvo.dataset.aberto = "";
+    if (trNomes) trNomes.style.display = "none";
     return;
   }
+  if (trNomes) trNomes.style.display = "table-row";
   const lista = presencasPorAta.get(btn.dataset.ata) || [];
   const sel = lista.filter((p) => (chave === "presentes" ? p.presente : !p.presente));
   alvo.innerHTML = sel.length
@@ -330,6 +334,7 @@ function renderEventos() {
   const outros = (typeof itensCronograma === "function" ? itensCronograma() : []).filter(
     (i) =>
       !String(i.link || "").startsWith("calendario.html?ev=") &&
+      ["Campanha", "Eleição da CIPA"].includes(i.tipo) &&
       (cat === "todas" || i.tipo === cat) &&
       (per !== "futuros" || (i.fim || i.data) >= hoje) &&
       (!busca || normalizarNome(i.titulo + " " + (i.def || "")).includes(busca))
