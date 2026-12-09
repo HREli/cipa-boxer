@@ -329,6 +329,7 @@ function renderEventos() {
   const busca = normalizarNome(document.getElementById("busca-evento").value);
   const hoje = hojeISOLocal();
   const lista = eventosCal.filter((e) => {
+    if (!["Campanha", "Eleição da CIPA"].includes(e.categoria)) return false;
     if (cat !== "todas" && e.categoria !== cat) return false;
     if (per === "gestao" && g && (e.data_inicio < g.inicio || e.data_inicio > g.fim)) return false;
     if (per === "futuros" && (e.data_fim || e.data_inicio) < hoje) return false;
