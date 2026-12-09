@@ -61,6 +61,39 @@
   .crono-det-obs { color:var(--grafite); }
   .crono-det-acoes { margin-top:10px; display:flex; gap:8px; }
   @media (max-width:900px) { .cm-cab { grid-template-columns:1fr 28px; } .cm-camp, .cm-prog { grid-column:1/2; } .cm-chev { grid-row:1; grid-column:2; } }
+  /* ---- Visual limpo do Cronograma: tons de cinza, linhas visíveis, só vermelho para atraso/obrigatória ---- */
+  .cm-card { border:1px solid #cfd4da; border-left:1px solid #cfd4da; box-shadow:none; border-radius:8px; background:#fff; }
+  .cm-card.atual { box-shadow:none; border:2px solid #272626; }
+  .cm-cab { background:#f3f4f6; }
+  .cm-card.aberto .cm-cab { border-bottom:1px solid #cfd4da; }
+  .cm-nome { color:#111827; }
+  .cm-atual { background:#272626; }
+  .cm-camp .dots { display:none; }
+  .cm-camp .camp b { color:#374151; font-weight:700; }
+  .cm-camp .sig { color:#6b7280; }
+  .cm-prog .barra { background:#e5e7eb; }
+  .cm-prog .barra i { background:#4b5563; }
+  .cm-corpo { padding:0; border-top:0; }
+  .cm-corpo .table-wrap { margin:0; }
+  .crono-tab2 { border-collapse:collapse; width:100%; }
+  .crono-tab2 th, .crono-tab2 td { border:1px solid #d9dde2; padding:9px 12px; }
+  .crono-tab2 th { background:#fafafa; color:#4b5563; font-size:.72rem; }
+  .crono-tab2 tr:first-child th { border-top:0; }
+  .crono-tab2 th:first-child, .crono-tab2 td:first-child { border-left:0; }
+  .crono-tab2 th:last-child, .crono-tab2 td:last-child { border-right:0; }
+  .crono-tab2 tr.crono-linha:hover td { background:#f9fafb; }
+  .crono-tab2 .crono-tipo { background:none; border:0; padding:0; color:#374151; font-weight:500; }
+  .crono-tab2 .badge[class*="st-badge"] { background:none; border:1px solid #9ca3af; color:#374151; font-weight:600; }
+  .crono-tab2 .st-badge-atrasada { border-color:#b91c1c; color:#b91c1c; }
+  .crono-tab2 .st-badge-realizada { border-color:#6b7280; color:#111827; }
+  .crono-tab2 .selo-obrig, .crono-tab2 .selo-compl { background:none; border:0; padding:0; color:#4b5563; font-weight:500; }
+  .crono-tab2 .selo-obrig { color:#b91c1c; font-weight:700; }
+  .crono-tab2 .crono-linha.crono-obrig td { background:#fff !important; }
+  .crono-tab2 .crono-linha.crono-obrig td:first-child { box-shadow:none !important; border-left:0 !important; }
+  .crono-tab2 .crono-linha.crono-obrig .crono-tipo { background:none !important; color:#374151 !important; }
+  tr.crono-detrow td { border-top:0; }
+  .crono-det { background:#f9fafb; border:1px solid #e5e7eb; }
+  .crono-resumo-txt { box-shadow:none; border:1px solid #cfd4da; border-radius:8px; }
   .crono-painel { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
   .crono-card { text-align:left; background:#fff; border:2px solid transparent; border-radius:14px; padding:14px 16px; box-shadow:0 2px 10px rgba(0,0,0,.06); cursor:pointer; font:inherit; }
   .crono-card:hover { transform:translateY(-1px); }
@@ -240,6 +273,6 @@
 <script src="js/acesso.js?v=2026112601"></script>
 <script src="js/investimento.js?v=2026112601"></script>
 <script src="js/calendario.js?v=2026112601"></script>
-<script src="js/cronograma.js?v=2026120809"></script>
+<script src="js/cronograma.js?v=2026120901"></script>
 </body>
 </html>
