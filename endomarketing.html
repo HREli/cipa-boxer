@@ -30,8 +30,13 @@
   .cat-Campanha { border-left-color: #c8102e; } .cat-Evento { border-left-color: #272626; }
   .cat-Holerite { border-left-color: #9ca3af; } .cat-CIPA { border-left-color: #15803d; }
   .cal-vazio { color: #9ca3af; font-size: .8rem; }
+  .num { text-align: right; white-space: nowrap; }
+  .real { font-weight: 800; font-size: 1rem; color: #111; }
+  .prev { color: #6b7280; font-size: .82rem; }
+  .tema-definir { color: #b91c1c; font-weight: 700; }
   .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; margin: 6px 0 12px; }
   .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+  .tab-link{text-decoration:none;display:inline-block}
   .indicator-card.aberto { outline: 2px solid var(--brand-red); }
 </style>
 <link rel="manifest" href="manifest.json" />
@@ -52,8 +57,10 @@
   <div id="config-warning" class="config-warning" style="display:none;"></div>
 
   <div class="tabs">
-    <button class="tab-btn active" data-tab="calendario">📆 Calendário</button>
-    <button class="tab-btn" data-tab="lista">📋 Lista</button>
+    <button class="tab-btn active" data-tab="calendario">📋 Cronograma geral</button>
+    <button class="tab-btn" data-tab="lista">☰ Lista</button>
+    <a class="tab-btn tab-link" href="index.html">🛡️ CIPA</a>
+    <button class="tab-btn" data-tab="custo">💰 Custo</button>
   </div>
 
   <div class="row mb-16" style="align-items:flex-end;">
@@ -76,13 +83,25 @@
     <span><i style="background:#272626"></i>Evento / data comemorativa</span>
     <span><i style="background:#9ca3af"></i>Frase no holerite</span>
     <span><i style="background:#15803d"></i>CIPA (DQS, SIPAT)</span>
+    <span style="color:#b91c1c;font-weight:700;">Vermelho = DQS com tema a definir</span>
   </div>
 
   <section id="tab-calendario" class="tab-content"><div class="cal-grade" id="cal-grade"></div></section>
 
+  <section id="tab-custo" class="tab-content" style="display:none;">
+    <p class="text-muted small" style="margin-top:0;">O custo <b>real</b> é o que de fato foi gasto (preencha na ficha de cada ação). O <b>previsto</b> vem do planejamento. Respeita os filtros acima.</p>
+    <div class="indicators" id="resumo-custo"></div>
+    <div class="panel"><div class="table-wrap"><table>
+      <thead><tr><th>Mês</th><th class="num">Custo real</th><th class="num">Previsto</th><th class="num">Diferença</th><th class="num">Ações</th></tr></thead>
+      <tbody id="tabela-custo-mes"></tbody></table></div></div>
+    <div class="panel" style="margin-top:14px;"><div class="table-wrap"><table>
+      <thead><tr><th>Tipo</th><th class="num">Custo real</th><th class="num">Previsto</th><th class="num">Diferença</th><th class="num">Ações</th></tr></thead>
+      <tbody id="tabela-custo-cat"></tbody></table></div></div>
+  </section>
+
   <section id="tab-lista" class="tab-content" style="display:none;">
     <div class="panel"><div class="table-wrap"><table>
-      <thead><tr><th>Quando</th><th>Ação</th><th>Tipo</th><th>Quem executa</th><th>Custo previsto</th><th>Situação</th></tr></thead>
+      <thead><tr><th>Quando</th><th>Ação</th><th>Tipo</th><th>Quem executa</th><th class="num">Custo real</th><th class="num">Previsto</th><th>Situação</th></tr></thead>
       <tbody id="tabela-endo"></tbody></table></div>
       <div id="vazio-endo" class="empty-state" style="display:none;">Nenhuma ação neste filtro.</div></div>
   </section>
@@ -92,7 +111,6 @@
 <script src="js/supabaseClient.js?v=2026110202"></script>
 <script src="js/cipa-comum.js?v=2026120930"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/endomarketing.js?v=2026121001"></script>
-<script src="js/nav-cipa.js?v=2026121001"></script>
+<script src="js/endomarketing.js?v=2026121002"></script>
 </body>
 </html>

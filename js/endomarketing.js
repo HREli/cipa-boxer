@@ -45,7 +45,9 @@ function deAcao(r) {
     status: statusNorm(d.status),
     responsavel: d.responsavel || "",
     custo: d.custoPrevisto == null || d.custoPrevisto === "" ? null : Number(d.custoPrevisto),
+    custoReal: d.custoReal == null || d.custoReal === "" ? null : Number(d.custoReal),
     custoPendente: !!d.custoPendente,
+    temaDefinir: !!d.temaDefinir,
     tema: d.tema || "",
     descricao: d.descricao || "",
     link: d.link || "",
@@ -60,13 +62,14 @@ function deAcao(r) {
 document.addEventListener("DOMContentLoaded", async () => {
   mostrarAvisoConfiguracao();
   if (!(await telaPronta())) return;
-  document.querySelectorAll(".tab-btn").forEach((b) =>
+  document.querySelectorAll(".tab-btn[data-tab]").forEach((b) =>
     b.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active"));
+      document.querySelectorAll(".tab-btn[data-tab]").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       abaAtual = b.dataset.tab;
       $("tab-calendario").style.display = abaAtual === "calendario" ? "block" : "none";
       $("tab-lista").style.display = abaAtual === "lista" ? "block" : "none";
+      $("tab-custo").style.display = abaAtual === "custo" ? "block" : "none";
     })
   );
   ["filtro-ano", "filtro-cat", "filtro-status", "filtro-mes", "filtro-resp", "chk-cipa"].forEach((id) => $(id).addEventListener("change", () => { if (id === "filtro-ano") carregar(); else render(); }));
@@ -99,14 +102,13 @@ async function carregar(primeira) {
   ]);
   [ea, dq, sp].forEach((r) => r.error && console.error(r.error));
   acoes = (ea.data || []).map(deAcao);
-  const datasEndo = new Set(acoes.map((a) => a.data));
   itensCipa = [];
   (dq.data || []).forEach((d) => {
     if (!d.data_prevista) return;
     itensCipa.push({
       origem: "cipa", id: "dqs-" + d.id, nome: "DQS · " + d.acao, categoria: "CIPA", data: d.data_prevista, mes: Number(d.data_prevista.slice(5, 7)),
-      status: statusNorm(d.status), responsavel: d.responsavel || "CIPA", custo: null, tema: "", descricao: d.significado || "", link: "dqs.html?dqs=" + d.id,
-      jaNoEndo: datasEndo.has(d.data_prevista),
+      status: statusNorm(d.status), responsavel: "CIPA", custo: null, custoReal: null, tema: "", descricao: d.significado || "", link: "dqs.html?dqs=" + d.id,
+      jaNoEndo: false,
     });
   });
   (sp.data || []).forEach((s) =>
@@ -114,7 +116,7 @@ async function carregar(primeira) {
       if (!a.data || Number(a.data.slice(0, 4)) !== ano) return;
       itensCipa.push({
         origem: "cipa", id: "sipat-" + a.id, nome: `SIPAT · ${a.titulo}`, categoria: "CIPA", data: a.data, mes: Number(a.data.slice(5, 7)),
-        status: statusNorm(a.status), responsavel: a.responsavel || "CIPA", custo: null, tema: s.tema || "", descricao: "", link: "sipat.html",
+        status: statusNorm(a.status), responsavel: a.responsavel || "CIPA", custo: null, custoReal: null, tema: s.tema || "", descricao: "", link: "sipat.html",
         jaNoEndo: acoes.some((x) => x.data === a.data && /sipat/i.test(x.nome)),
       });
     })
@@ -144,7 +146,9 @@ function render() {
   const todos = acoes.concat($("chk-cipa").checked ? itensCipa.filter((x) => !x.jaNoEndo) : []);
   const cont = (s) => todos.filter((x) => statusExibido(x) === s).length;
   const st = $("filtro-status").value;
-  const custoPrev = acoes.filter((x) => x.status !== "Cancelado").reduce((s, x) => s + (x.custo || 0), 0);
+  const ativas = acoes.filter((x) => x.status !== "Cancelado");
+  const custoPrev = ativas.reduce((s, x) => s + (x.custo || 0), 0);
+  const custoReal = ativas.reduce((s, x) => s + (x.custoReal || 0), 0);
   const semCusto = acoes.filter((x) => x.custo == null && x.custoPendente).length;
   const k = (cls, id, v, rot, on) => `<div class="indicator-card ${cls} clicavel kpi ${on ? "aberto" : ""}" data-f="${id}"><div class="value">${v}</div><div class="label">${rot}</div></div>`;
   $("resumo-endo").innerHTML =
@@ -152,7 +156,8 @@ function render() {
     k("concluida", "Realizado", cont("Realizado"), "Realizadas", st === "Realizado") +
     k("andamento", "Planejado", cont("Planejado"), "Planejadas", st === "Planejado") +
     k("atrasada", "Pendente", cont("Pendente"), "Pendentes", st === "Pendente") +
-    k("total", "custo", moeda(custoPrev) || "R$ 0,00", "Custo previsto", false) +
+    k("total", "custo", moeda(custoReal), "Custo real", false) +
+    k("total", "custo", `<span class="prev" style="font-size:1.15rem;">${moeda(custoPrev)}</span>`, "Custo previsto", false) +
     k("total", "semcusto", semCusto, "Custo a definir", filtroCard === "semcusto");
   $("resumo-endo").querySelectorAll(".kpi").forEach((c) =>
     c.addEventListener("click", () => {
@@ -168,14 +173,16 @@ function render() {
   selMes.innerHTML = '<option value="todos">Todos os meses</option>' + meses.map((m) => { const v = String(m).padStart(2, "0"); return `<option value="${v}" ${v === mesAtual ? "selected" : ""}>${NOMES_MES[m - 1]}</option>`; }).join("");
   renderCalendario();
   renderLista();
+  renderCusto();
 }
 
 const diaMes = (iso) => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "sem data");
 function chipItem(it) {
-  const sub = [it.responsavel, it.origem === "cipa" ? "do sistema CIPA" : "", it.custo ? moeda(it.custo) : ""].filter(Boolean).join(" · ");
+  const sub = [it.responsavel, it.origem === "cipa" ? "do sistema CIPA" : ""].filter(Boolean).join(" · ");
+  const cs = it.origem === "endo" && (it.custoReal != null || it.custo) ? `<span class="sub">${it.custoReal != null ? `<b class="real" style="font-size:.8rem;">Real ${moeda(it.custoReal)}</b> · ` : ""}Previsto ${it.custo ? moeda(it.custo) : "—"}</span>` : "";
   return `<div class="cal-item cat-${it.categoria}" data-id="${escHtml(it.id)}" data-o="${it.origem}">
     <span class="dia">${diaMes(it.data).slice(0, 5)}</span>
-    <span class="nome">${escHtml(it.nome)}<span class="sub">${escHtml(sub)}</span></span>${badgeSit(it)}</div>`;
+    <span class="nome ${it.temaDefinir ? "tema-definir" : ""}">${escHtml(it.nome)}<span class="sub">${escHtml(sub)}</span>${cs}</span>${badgeSit(it)}</div>`;
 }
 function renderCalendario() {
   const l = listaFiltrada();
@@ -197,8 +204,9 @@ function renderLista() {
   $("tabela-endo").innerHTML = l
     .map(
       (x) => `<tr class="linha-endo" data-id="${escHtml(x.id)}" data-o="${x.origem}"><td>${x.data ? formatarDataBR(x.data) : '<span class="text-muted">sem data</span>'}</td>
-      <td><b>${escHtml(x.nome)}</b>${x.tema ? `<div class="small text-muted">${escHtml(x.tema)}</div>` : ""}</td><td>${escHtml(x.categoria)}${x.origem === "cipa" ? ' <span class="small text-muted">(sistema CIPA)</span>' : ""}</td>
-      <td>${escHtml(x.responsavel || "")}</td><td>${x.origem === "endo" ? (x.custo != null ? moeda(x.custo) : x.custoPendente ? '<span class="text-muted">A definir</span>' : "") : ""}</td><td>${badgeSit(x)}</td></tr>`
+      <td><b class="${x.temaDefinir ? "tema-definir" : ""}">${escHtml(x.nome)}</b>${x.tema ? `<div class="small text-muted">${escHtml(x.tema)}</div>` : ""}</td><td>${escHtml(x.categoria)}${x.origem === "cipa" ? ' <span class="small text-muted">(sistema CIPA)</span>' : ""}</td>
+      <td>${escHtml(x.responsavel || "")}</td><td class="num">${x.origem === "endo" ? (x.custoReal != null ? `<span class="real">${moeda(x.custoReal)}</span>` : '<span class="text-muted">-</span>') : ""}</td>
+      <td class="num">${x.origem === "endo" ? (x.custo != null ? `<span class="prev">${moeda(x.custo)}</span>` : x.custoPendente ? '<span class="text-muted">A definir</span>' : "") : ""}</td><td>${badgeSit(x)}</td></tr>`
     )
     .join("");
   $("tabela-endo").querySelectorAll(".linha-endo").forEach((tr) => tr.addEventListener("click", () => abrirItem(tr.dataset.id, tr.dataset.o)));
@@ -210,6 +218,26 @@ function abrirItem(id, origem) {
     return;
   }
   abrirFicha(id);
+}
+
+// ---------- custo ----------
+const difHtml = (real, prev) => {
+  if (!real && !prev) return '<span class="text-muted">-</span>';
+  const d = real - prev;
+  return `<span style="color:${d > 0 ? "#b91c1c" : "#15803d"};font-weight:700;">${d > 0 ? "+" : ""}${moeda(d)}</span>`;
+};
+function renderCusto() {
+  const l = listaFiltrada(true).filter((x) => x.origem === "endo" && x.status !== "Cancelado");
+  const soma = (arr, f) => arr.reduce((s, x) => s + (f(x) || 0), 0);
+  const real = soma(l, (x) => x.custoReal), prev = soma(l, (x) => x.custo);
+  $("resumo-custo").innerHTML =
+    `<div class="indicator-card total"><div class="value" style="font-size:2rem;font-weight:800;">${moeda(real)}</div><div class="label">Custo real</div></div>` +
+    `<div class="indicator-card total"><div class="value prev" style="font-size:1.2rem;">${moeda(prev)}</div><div class="label">Custo previsto</div></div>` +
+    `<div class="indicator-card total"><div class="value">${difHtml(real, prev)}</div><div class="label">Real − previsto</div></div>` +
+    `<div class="indicator-card total"><div class="value">${l.filter((x) => x.custo == null && x.custoPendente).length}</div><div class="label">Custo a definir</div></div>`;
+  const linha = (rot, arr) => `<tr><td><b>${rot}</b></td><td class="num"><span class="real">${moeda(soma(arr, (x) => x.custoReal))}</span></td><td class="num"><span class="prev">${moeda(soma(arr, (x) => x.custo))}</span></td><td class="num">${difHtml(soma(arr, (x) => x.custoReal), soma(arr, (x) => x.custo))}</td><td class="num">${arr.length}</td></tr>`;
+  $("tabela-custo-mes").innerHTML = NOMES_MES.map((n, i) => ({ n, arr: l.filter((x) => x.mes === i + 1) })).filter((m) => m.arr.length).map((m) => linha(m.n, m.arr)).join("") + (l.some((x) => !x.mes) ? linha("Sem data", l.filter((x) => !x.mes)) : "");
+  $("tabela-custo-cat").innerHTML = CATEGORIAS.map((c) => ({ c, arr: l.filter((x) => x.categoria === c) })).filter((m) => m.arr.length).map((m) => linha(m.c, m.arr)).join("");
 }
 
 // ---------- ficha ----------
@@ -238,7 +266,7 @@ function abrirFicha(id, copiaDe) {
   const novo = !id;
   const ano = Number($("filtro-ano").value);
   const r = base
-    ? { ...base, status: copiaDe ? "Planejado" : base.status, data: copiaDe ? "" : base.data }
+    ? { ...base, status: copiaDe ? "Planejado" : base.status, data: copiaDe ? "" : base.data, custoReal: copiaDe ? null : base.custoReal }
     : { nome: "", categoria: "Campanha", data: "", status: "Planejado", responsavel: "RH / DP", custo: null, tema: "", descricao: "", link: "", fornecedor: "", obs: "", custoPendente: false };
   const modal = abrirModalHtml(
     copiaDe ? "Duplicar ação (confira a data)" : novo ? "Nova ação de endomarketing" : escHtml(r.nome),
@@ -249,6 +277,7 @@ function abrirFicha(id, copiaDe) {
       ${selecao("e-status", "Situação", STATUS, r.status)}
       <div class="field"><label>Quem executa</label>${acesso.editor ? `<input type="text" id="e-resp" value="${escHtml(r.responsavel)}" list="lista-exec" /><datalist id="lista-exec">${EXECUTORES.map((x) => `<option value="${escHtml(x)}">`).join("")}</datalist>` : `<div class="campo-leitura">${escHtml(r.responsavel)}</div>`}</div>
       ${campo("e-custo", "Custo previsto (R$)", r.custo, { tipo: "number", cheio: false })}
+      ${campo("e-custo-real", "Custo real (R$)", r.custoReal, { tipo: "number", cheio: false })}
       ${acesso.editor ? `<div class="field"><label>&nbsp;</label><label class="small" style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="e-custo-def" ${r.custoPendente ? "checked" : ""} /> Custo a definir</label></div>` : ""}
       ${campo("e-tema", "Tema / frase de efeito", r.tema)}
       ${campo("e-desc", "Descrição (o que fazer)", r.descricao, { longo: true, linhas: 8 })}
@@ -298,6 +327,7 @@ function abrirFicha(id, copiaDe) {
       link: ler(modal, "e-link") || null,
       observacoes: ler(modal, "e-obs") || null,
       custoPrevisto: custoTxt === "" ? null : Number(custoTxt),
+      custoReal: ler(modal, "e-custo-real") === "" ? null : Number(ler(modal, "e-custo-real")),
       custoPendente: modal.querySelector("#e-custo-def").checked,
       cipa: ler(modal, "e-cat") === "CIPA" || (base ? !!base.cipa : false),
     };
