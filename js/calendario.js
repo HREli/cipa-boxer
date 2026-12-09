@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 function setupTabs() {
-  const buttons = document.querySelectorAll(".tab-btn");
+  const buttons = document.querySelectorAll(".tab-btn[data-tab]");
   buttons.forEach((btn) => {
     btn.addEventListener("click", () => {
       buttons.forEach((b) => b.classList.remove("active"));
@@ -423,7 +423,7 @@ async function abrirFormEvento(id) {
       <div class="field"><label>Apoio</label><input type="text" id="ev-apoio" list="dl-membros-ev" value="${escHtml(e.apoio || "")}" placeholder="Segunda pessoa" /></div>
       <div class="field field-full"><label>Planejamento da ação</label><div id="ev-plano" class="ed"></div>
         <div class="small text-muted">O que fazer, como fazer e recursos. Não aparece na lista.</div></div>
-      <div class="field field-full"><label>Investimento</label>
+      <div class="field field-full"><label>Custo</label>
         <div class="invest-box">
           <div class="field"><label>Fornecedor</label><input type="text" id="ev-forn" value="${escHtml(e.fornecedor || "")}" /></div>
           <div class="field"><label>Custo previsto (R$)</label><input type="text" inputmode="decimal" id="ev-prev" value="${valorCampo(e.custo_previsto)}" placeholder="0,00" /></div>

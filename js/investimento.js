@@ -127,7 +127,7 @@ function renderInvestimento() {
   });
   const max = Math.max(1, ...porMes.map((x) => Math.max(x.prev, x.real)));
   if (!comCusto.length) {
-    box.innerHTML = `<div class="panel empty-state">Nenhum custo lançado ${cat === "todas" ? "" : "em " + escHtml(cat) + " "}nesta gestão. Para lançar, abra a atividade no ✏️ (aba DQS, eventos e campanhas) e preencha <b>Investimento</b>.</div>`;
+    box.innerHTML = `<div class="panel empty-state">Nenhum custo lançado ${cat === "todas" ? "" : "em " + escHtml(cat) + " "}nesta gestão. Para lançar, abra a atividade no ✏️ (aba DQS, eventos e campanhas) e preencha <b>Custo</b>.</div>`;
     return;
   }
   box.innerHTML = `
@@ -135,7 +135,7 @@ function renderInvestimento() {
       <div class="indicator-card concluida"><div class="value" style="font-size:1.5rem;">${moeda(real)}</div><div class="label">Investido (realizado)</div></div>
       <div class="indicator-card total"><div class="value" style="font-size:1.5rem;">${moeda(prev)}</div><div class="label">Previsto${prev ? ` · ${Math.round((real / prev) * 100)}% utilizado` : ""}</div></div>
       <div class="indicator-card andamento"><div class="value" style="font-size:1.5rem;">${moeda(doMes)}</div><div class="label">Realizado neste mês</div></div>
-      <div class="indicator-card"><div class="value" style="font-size:1.1rem;color:var(--grafite);">${maior ? escHtml(maior.titulo) : "—"}</div><div class="label">Maior investimento${maior ? " · " + moeda(maior.real || maior.prev) : ""}</div></div>
+      <div class="indicator-card"><div class="value" style="font-size:1.1rem;color:var(--grafite);">${maior ? escHtml(maior.titulo) : "—"}</div><div class="label">Maior custo${maior ? " · " + moeda(maior.real || maior.prev) : ""}</div></div>
     </div>
     <div class="invest-grid">
       <div class="panel">
