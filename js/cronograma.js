@@ -16,21 +16,38 @@ const TIPOS_CRONO = [
 ];
 const ICONE_TIPO = Object.fromEntries(TIPOS_CRONO.map((t) => [t.tipo, t.icone]));
 const ROTULO_SITU = { realizada: "Realizado", prevista: "Planejado", atrasada: "Pendente", cancelada: "Cancelado" };
-let cronoExtras = { inspecoes: [], etapas: [], sipat: [], dqs: [], vacinacao: [] };
+let cronoExtras = { inspecoes: [], etapas: [], sipat: [], dqs: [], vacinacao: [], vacSemData: [] };
 let filtroTipoCrono = "todos";
 
 async function carregarExtrasCronograma(g) {
-  cronoExtras = { inspecoes: [], etapas: [], sipat: [], dqs: [], vacinacao: [] };
+  cronoExtras = { inspecoes: [], etapas: [], sipat: [], dqs: [], vacinacao: [], vacSemData: [] };
   if (!g) return;
-  const [insp, et, sp, dq, vc] = await Promise.all([
+  const [insp, et, sp, dq, vc, vs] = await Promise.all([
     supabaseClient.from("cipa_inspecoes").select("id,data_inspecao,setor").gte("data_inspecao", g.inicio).lte("data_inspecao", g.fim),
     supabaseClient.from("cipa_eleicao_etapas").select("*").eq("gestao_id", g.id).order("ordem"),
     supabaseClient.from("cipa_sipat").select("id,ano,tema,atividades:cipa_sipat_atividades(id,data,hora,titulo,tipo,responsavel,status)").eq("gestao_id", g.id),
     supabaseClient.from("cipa_dqs").select("id,ordem,acao,data_prevista,data_realizada,responsavel,status,significado,classificacao,base_legal").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
     supabaseClient.from("cipa_vacinacao").select("id,tema,quando_comunicar,data_prevista,data_realizada,responsavel,status,classificacao,base_legal").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
+    supabaseClient.from("cipa_vacinacao").select("id,tema,status,classificacao,base_legal").is("data_prevista", null),
   ]);
-  [insp, et, sp, dq, vc].forEach((r) => r.error && console.error(r.error));
-  cronoExtras = { inspecoes: insp.data || [], etapas: et.data || [], sipat: sp.data || [], dqs: dq.data || [], vacinacao: vc.data || [] };
+  [insp, et, sp, dq, vc, vs].forEach((r) => r.error && console.error(r.error));
+  cronoExtras = { inspecoes: insp.data || [], etapas: et.data || [], sipat: sp.data || [], dqs: dq.data || [], vacinacao: vc.data || [], vacSemData: vs.data || [] };
+}
+
+// Campanhas de vacinação ainda sem data (o Ministério da Saúde não divulgou): aparecem na aba Campanhas e eleição como "A definir"
+function itensSemData() {
+  return (cronoExtras.vacSemData || [])
+    .filter((v) => !/extraordin/i.test(v.tema))
+    .map((v) => ({
+      tipo: "Campanha",
+      titulo: "Vacinação: " + v.tema,
+      def: "Data a definir: aguardando divulgação do Ministério da Saúde",
+      data: "",
+      situ: v.status === "Realizado" ? "realizada" : v.status === "Cancelado" ? "cancelada" : "prevista",
+      classif: normClassif(v.classificacao || "Obrigatória"),
+      baseLegal: v.base_legal || "",
+      link: "dqs.html?vac=" + v.id,
+    }));
 }
 
 function situPorData(feita, cancelada, data, pendente) {
@@ -295,8 +312,14 @@ function renderCaixasClassif(itens) {
     </div>`;
   };
   box.innerHTML =
-    caixa("Obrigatória", "⚖️ Ações obrigatórias", "Exigidas por lei", `<b>${baseLegalHtml(BASE_LEGAL_PADRAO)}</b>: informar sobre campanhas oficiais de vacinação, HPV e cânceres de mama, colo do útero e próstata, e orientar o acesso a diagnóstico. A empresa também informa o direito de faltar sem desconto para exame preventivo (art. 473, § 3º).`) +
+    caixa("Obrigatória", "⚖️ Ações obrigatórias", "Exigidas por lei", `<b>${baseLegalHtml(BASE_LEGAL_PADRAO)}</b>: informar sobre as <a href="https://www.gov.br/saude/pt-br/campanhas-da-saude/2026" target="_blank" rel="noopener">campanhas oficiais de vacinação do Ministério da Saúde</a>, HPV e cânceres de mama, colo do útero e próstata, e orientar o acesso a diagnóstico. A empresa também informa o direito de faltar sem desconto para exame preventivo (art. 473, § 3º).`) +
     caixa("Não obrigatória", "💡 Ações não obrigatórias", "Iniciativas ligadas ao PGR e ao PCMSO", "Ex.: Janeiro Branco, Abril Verde, Maio Amarelo, Setembro Amarelo.");
+  const fo = document.getElementById("fontes-oficiais");
+  if (fo)
+    fo.innerHTML = `<b>Fontes oficiais:</b>
+      <a href="${URL_LEI_15377}" target="_blank" rel="noopener">Lei 15.377/2026 ↗</a>
+      <a href="${URL_CAMPANHAS_MS}" target="_blank" rel="noopener">2026 — Ministério da Saúde ↗</a>
+      <a href="${URL_NR5}" target="_blank" rel="noopener">NR-5 (CIPA) ↗</a>`;
   box.querySelectorAll(".btn-classif").forEach((b) =>
     b.addEventListener("click", () => {
       const sel = document.getElementById("filtro-crono-classif");

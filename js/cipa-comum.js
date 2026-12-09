@@ -212,7 +212,8 @@ function contarPor(lista, fn) {
 // ---------------- Base legal das ações obrigatórias ----------------
 // Conferido nos textos oficiais (Planalto e gov.br) em 09/12/2026.
 const URL_LEI_15377 = "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/L15377.htm";
-const URL_NR5 = "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2021/portaria-mtp-n-o-422-altera-a-nr-5.pdf";
+const URL_NR5 = "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/NR05atualizada2023.pdf";
+const URL_CAMPANHAS_MS = "https://www.gov.br/saude/pt-br/campanhas-da-saude/2026";
 const BASE_LEGAL_PADRAO = "Lei 15.377/2026 (art. 169-A da CLT)";
 const BASES_LEGAIS = [
   { texto: BASE_LEGAL_PADRAO, url: URL_LEI_15377 },

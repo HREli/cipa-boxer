@@ -337,20 +337,20 @@ function renderEventos() {
     return true;
   });
   // demais Ações do cronograma (DQS, vacinação, reuniões, SIPAT, inspeções, eleição): só abrem no painel do seu tipo
-  const outros = (typeof itensCronograma === "function" ? itensCronograma() : []).filter(
+  const outros = (typeof itensCronograma === "function" ? [...itensCronograma(), ...itensSemData()] : []).filter(
     (i) =>
       !String(i.link || "").startsWith("calendario.html?ev=") &&
       ["Campanha", "Eleição da CIPA"].includes(i.tipo) &&
       (cat === "todas" || i.tipo === cat) &&
-      (per !== "futuros" || (i.fim || i.data) >= hoje) &&
+      (per !== "futuros" || !i.data || (i.fim || i.data) >= hoje) &&
       (!busca || normalizarNome(i.titulo + " " + (i.def || "")).includes(busca))
   );
   document.getElementById("eventos-empty").style.display = lista.length || outros.length ? "none" : "block";
   const tbody = document.getElementById("tabela-eventos-body");
   const linhasOutros = outros.map((i) => {
     const cl = i.classif;
-    return { d: i.data, s: i.situ, o: cl === "Obrigatória", h: `<tr class="${i.situ === "atrasada" ? "evento-passado" : ""}">
-        <td style="white-space:nowrap;"><b>${formatarDataBR(i.data)}</b><div class="small text-muted">${DIAS_SEMANA[dataDeISO(i.data).getDay()]}</div></td>
+    return { d: i.data || "9999", s: i.situ, o: cl === "Obrigatória", h: `<tr class="${i.situ === "atrasada" ? "evento-passado" : ""}">
+        <td style="white-space:nowrap;">${i.data ? `<b>${formatarDataBR(i.data)}</b><div class="small text-muted">${DIAS_SEMANA[dataDeISO(i.data).getDay()]}</div>` : '<b class="text-muted">A definir</b>'}</td>
         <td><span class="badge ${classeCategoria(i.tipo)}">${escHtml(i.tipo)}</span></td>
         <td><b>${escHtml(i.titulo)}</b></td>
         <td class="small text-muted">${escHtml(i.def || "")}</td>

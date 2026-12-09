@@ -126,6 +126,8 @@
   .classif-pct small { display:block; font-size:.68rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; }
   .crono-filtro-ativo { background:#f1f5f9; border-radius:8px; padding:8px 12px; margin-bottom:10px; font-size:.85rem; }
   .crono-filtro-ativo button { border:none; background:none; color:var(--brand-red); font-weight:700; cursor:pointer; margin-left:8px; font:inherit; font-weight:700; }
+  .fontes-oficiais { font-size:.82rem; margin:2px 0 12px; display:flex; flex-wrap:wrap; gap:6px 18px; }
+  .fontes-oficiais b { color:var(--grafite); }
   .classif-box { display:flex; flex-direction:column; }
   .cb-topo { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
   .cb-topo h3 { margin:0; font-size:1.05rem; }
@@ -236,6 +238,7 @@
     <details class="crono-detalhes" style="margin-top:10px;">
       <summary>⚖️ Regra das ações obrigatórias (Lei 15.377/2026)</summary>
       <div id="crono-classif" class="classif-grid" style="margin-top:12px;"></div>
+      <div class="fontes-oficiais" id="fontes-oficiais"></div>
       <div id="crono-painel" class="crono-painel" style="display:none;"></div>
     </details>
     <div class="panel mt-16" style="margin-top:12px;">
@@ -313,10 +316,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/supabaseClient.js?v=2026110201"></script>
-<script src="js/cipa-comum.js?v=2026120907"></script>
+<script src="js/cipa-comum.js?v=2026120921"></script>
 <script src="js/acesso.js?v=2026112601"></script>
 <script src="js/investimento.js?v=2026120912"></script>
-<script src="js/calendario.js?v=2026120919"></script>
-<script src="js/cronograma.js?v=2026120914"></script>
+<script src="js/calendario.js?v=2026120920"></script>
+<script src="js/cronograma.js?v=2026120921"></script>
 </body>
 </html>
