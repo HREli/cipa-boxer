@@ -22,6 +22,7 @@
   .btn-ic { background:none; border:1px solid #cfd4da; border-radius:6px; padding:3px 7px; cursor:pointer; font-size:.9rem; }
   .btn-ic:hover { background:#f3f4f6; }
   #aviso-aniv { position:sticky; top:8px; z-index:60; box-shadow:0 4px 14px rgba(0,0,0,.15); }
+  .av { border-radius:50%; object-fit:cover; background:#e5e7eb; display:inline-flex; align-items:center; justify-content:center; color:#6b7280; font-weight:700; flex:none; }
   .btn-des { color:#b91c1c; border-color:#e8a3a3; } .btn-des:hover { background:#fdecec; }
   .btn-ed { color:#1d4ed8; border-color:#a9bff2; } .btn-ed:hover { background:#eaf0fe; }
   h2.sec{font-size:1.05rem;margin:18px 0 6px}
@@ -84,13 +85,14 @@
       <button class="btn btn-primary" type="button" id="btn-novo">+ Novo colaborador</button>
     </div>
     <div class="small text-muted" id="cont-geral" style="margin:-6px 0 10px;"></div>
-    <div class="panel"><div class="table-wrap"><table class="aniv-tabela"><thead><tr><th>Nome</th><th>Nome das peças</th><th>Vínculo</th><th>Aniversário</th><th>Admissão</th><th>Área</th><th>Foto</th><th></th></tr></thead><tbody id="tab-geral"></tbody></table></div></div>
+    <div class="panel"><div class="table-wrap"><table class="aniv-tabela"><thead><tr><th>Nome</th><th>Nome das peças</th><th>Vínculo</th><th>Aniversário</th><th>Admissão</th><th>Área</th><th></th></tr></thead><tbody id="tab-geral"></tbody></table></div></div>
   </div>
 </div>
 
 <dialog id="dlg-editar" style="border:1px solid #cfd4da;border-radius:12px;padding:20px;max-width:440px;width:92%;">
   <form method="dialog" id="form-editar">
     <h3 style="margin:0 0 12px;" id="ed-tit">Editar colaborador</h3>
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:10px;"><div id="ed-prev"></div><div style="flex:1;"><label style="display:block;font-weight:600;font-size:.85rem;margin-bottom:4px;">Foto</label><input type="file" id="ed-foto" accept="image/*,.heic,.heif" /><div class="small text-muted" style="margin-top:4px;">A foto é recortada em quadrado. Escolha outra só para trocar.</div></div></div>
     <div class="field"><label>Nome completo</label><input type="text" id="ed-nome" required /></div>
     <div class="field"><label>Nome das peças (como aparece na tag, mural e cartão)</label><input type="text" id="ed-exib" required /></div>
     <div class="row" style="gap:10px;"><div class="field" style="flex:1;"><label>Dia</label><input type="number" id="ed-dia" min="1" max="31" required /></div><div class="field" style="flex:1;"><label>Mês</label><input type="number" id="ed-mes" min="1" max="12" required /></div></div>
@@ -110,6 +112,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script src="js/supabaseClient.js?v=2026110202"></script>
-<script src="js/aniversarios.js?v=2026121109"></script>
+<script src="js/aniversarios.js?v=2026121110"></script>
 </body>
 </html>

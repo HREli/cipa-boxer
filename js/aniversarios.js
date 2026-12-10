@@ -123,11 +123,18 @@ async function carregarMes() {
   } catch (e) { /* sem cronograma: usa a regra padrão */ }
   renderMes();
 }
+let fotosPorId = {};
+const iniciais = (n) => String(n || "?").trim().split(/\s+/).filter((w) => w.length > 2 || true).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const avatar = (p, px) => fotosPorId[p.id]
+  ? `<img class="av" style="width:${px}px;height:${px}px" src="${fotosPorId[p.id]}" alt="">`
+  : `<span class="av" style="width:${px}px;height:${px}px;font-size:${Math.round(px / 2.6)}px">${esc(iniciais(p.nome_exibicao || p.nome))}</span>`;
 async function carregarLista() {
   const { data, error } = await supabaseClient.rpc("endo_aniv_lista_v2");
   if (error) { aviso("Não consegui carregar a lista geral: " + esc(error.message), "erro"); return; }
   listaGeral = data || []; listaCarregada = true;
   renderGeral();
+  const f = await supabaseClient.rpc("endo_aniv_fotos");
+  if (!f.error) { fotosPorId = {}; (f.data || []).forEach((x) => { fotosPorId[x.id] = x.foto; }); renderGeral(); }
 }
 
 // ---------- Tela ----------
@@ -299,7 +306,7 @@ function renderGeral() {
     (!q || norm(p.nome + " " + (p.departamento || "") + " " + (p.empresa || "")).includes(q)) &&
     (!fm || p.mes === Number(fm)) && (!fd || p.dia === Number(fd)) && (!fv || p.vinculo === fv) &&
     (!a1 || (p.admissao && p.admissao >= a1)) && (!a2 || (p.admissao && p.admissao <= a2)));
-  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</td><td>${esc(p.nome_exibicao)}</td><td>${p.vinculo === "Terceirizado" ? `Terceirizado${p.empresa ? " · " + esc(p.empresa) : ""}` : "Boxer"}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${dataBR(p.admissao) || "—"}</td><td>${esc(p.departamento || "")}</td><td>${p.tem_foto ? "✅" : "—"}</td><td style="white-space:nowrap"><button class="btn-ic" data-foto="${p.id}" title="Enviar foto">📷</button> <button class="btn-ic btn-ed" data-editar="${p.id}" title="Editar dados">Editar</button> <button class="btn-ic ${p.ativo ? "btn-des" : ""}" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
+  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td><div style="display:flex;align-items:center;gap:10px">${avatar(p, 34)}<span>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</span></div></td><td>${esc(p.nome_exibicao)}</td><td>${p.vinculo === "Terceirizado" ? `Terceirizado${p.empresa ? " · " + esc(p.empresa) : ""}` : "Boxer"}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${dataBR(p.admissao) || "—"}</td><td>${esc(p.departamento || "")}</td><td style="white-space:nowrap"><button class="btn-ic btn-ed" data-editar="${p.id}" title="Editar dados">Editar</button> <button class="btn-ic ${p.ativo ? "btn-des" : ""}" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
   const ativos = listaGeral.filter((p) => p.ativo), ult = ativos.map((p) => p.admissao).filter(Boolean).sort().pop();
   $("cont-geral").textContent = `${l.length} exibidos · ${ativos.length} ativos · ${ativos.filter((p) => !p.tem_foto).length} sem foto · última admissão na lista: ${ult ? dataBR(ult) : "ainda sem datas (importe a planilha)"}`;
 }
@@ -331,6 +338,7 @@ function iniciar() {
       $("ed-nome").value = p.nome; $("ed-exib").value = p.nome_exibicao; $("ed-dia").value = p.dia; $("ed-mes").value = p.mes;
       $("ed-dep").value = p.departamento || ""; $("ed-rmfoto").checked = false;
       $("ed-rmfoto").parentElement.style.display = p.tem_foto ? "" : "none";
+      $("ed-foto").value = ""; $("ed-prev").innerHTML = avatar(p, 72);
       $("dlg-editar").showModal(); return;
     }
     if (ba) {
@@ -363,9 +371,16 @@ function iniciar() {
     editando = null; $("ed-tit").textContent = "Novo colaborador";
     ["ed-nome", "ed-exib", "ed-dia", "ed-mes", "ed-dep", "ed-adm", "ed-emp"].forEach((id) => { $(id).value = ""; });
     $("ed-vinc").value = "Boxer"; vincTela(); $("ed-rmfoto").checked = false; $("ed-rmfoto").parentElement.style.display = "none";
+    $("ed-foto").value = ""; $("ed-prev").innerHTML = `<span class="av" style="width:72px;height:72px;font-size:28px">+</span>`;
     $("dlg-editar").showModal();
   };
   $("ed-cancelar").onclick = () => $("dlg-editar").close();
+  $("ed-foto").onchange = () => {
+    const f = $("ed-foto").files[0]; if (!f) return;
+    if (/heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(f.name)) { $("ed-prev").innerHTML = `<span class="av" style="width:72px;height:72px;font-size:11px;text-align:center">${esc(f.name.slice(0, 14))}</span>`; return; }
+    $("ed-prev").innerHTML = `<img class="av" style="width:72px;height:72px" src="${URL.createObjectURL(f)}" alt="">`;
+    $("ed-rmfoto").checked = false;
+  };
   $("form-editar").onsubmit = async (ev) => {
     ev.preventDefault();
     const nome = $("ed-nome").value.trim(), vinc = $("ed-vinc").value;
@@ -374,12 +389,16 @@ function iniciar() {
       const r = await supabaseClient.rpc("endo_aniv_criar", { p_chave: norm(nome), p_nome: nome, p_nome_exibicao: $("ed-exib").value.trim(), p_dia: Number($("ed-dia").value), p_mes: Number($("ed-mes").value), p_departamento: $("ed-dep").value.trim(), p_admissao: $("ed-adm").value || null, p_vinculo: vinc, p_empresa: $("ed-emp").value.trim() });
       $("dlg-editar").close();
       if (r.error) { aviso("Erro ao incluir: " + esc(r.error.message), "erro"); return; }
-      aviso("Colaborador incluído. Use o 📷 para enviar a foto.", "ok"); await carregarLista(); await carregarMes(); return;
+      const arq = $("ed-foto").files[0]; let msgF = "";
+      if (arq) { try { aviso("Enviando a foto..."); await salvarFoto(r.data, arq); } catch (e) { msgF = " Mas a foto não foi enviada: " + esc(e.message); } }
+      aviso("Colaborador incluído." + msgF, msgF ? "erro" : "ok"); await carregarLista(); await carregarMes(); return;
     }
     const { error } = await supabaseClient.rpc("endo_aniv_editar_v2", { p_id: editando.id, p_chave: norm(nome), p_nome: nome, p_nome_exibicao: $("ed-exib").value.trim(), p_dia: Number($("ed-dia").value), p_mes: Number($("ed-mes").value), p_departamento: $("ed-dep").value.trim(), p_remover_foto: $("ed-rmfoto").checked, p_admissao: $("ed-adm").value || null, p_vinculo: vinc, p_empresa: $("ed-emp").value.trim() });
-    $("dlg-editar").close();
+    const arq = $("ed-foto").files[0]; const idEd = editando.id; $("dlg-editar").close();
     if (error) { aviso("Erro ao salvar: " + esc(error.message), "erro"); return; }
-    aviso("Dados salvos.", "ok"); await carregarLista(); await carregarMes();
+    let msgF = "";
+    if (arq) { try { aviso("Enviando a foto..."); await salvarFoto(idEd, arq); } catch (e) { msgF = " Mas a foto não foi enviada: " + esc(e.message); } }
+    aviso("Dados salvos." + msgF, msgF ? "erro" : "ok"); await carregarLista(); await carregarMes();
   };
   carregarMes();
 }
