@@ -29,16 +29,16 @@ function aviso(msg, tipo) {
 }
 
 // ---------- Regras de data ----------
-// Bolo: dia 18; se cair de sexta a domingo, antecipa para a quinta-feira anterior.
+// Bolo: a data vem do cronograma (ação "Aniversariantes de [Mês] — Bolo de aniversário").
+// Se a ação não existir, usa a regra padrão: dia 18; de sexta a domingo, antecipa para a quinta anterior.
+let boloCron = null; // ISO "aaaa-mm-dd" da ação do cronograma, ou null
 function dataBolo(ano, mes) {
-  const d = new Date(ano, mes - 1, 18);
-  const dow = d.getDay();
-  let antecipado = false, original = DIAS[dow];
-  if (dow === 5 || dow === 6 || dow === 0) {
-    const volta = dow === 0 ? 3 : dow === 6 ? 2 : 1;
-    d.setDate(18 - volta); antecipado = true;
-  }
-  return { dia: d.getDate(), texto: `${DIAS[d.getDay()]}, ${pad(d.getDate())}/${pad(mes)}`, antecipado, original };
+  const regra = new Date(ano, mes - 1, 18), dow18 = regra.getDay();
+  let d = regra;
+  if (boloCron) { const [a, m, dd] = boloCron.split("-").map(Number); d = new Date(a, m - 1, dd); }
+  else if (dow18 === 5 || dow18 === 6 || dow18 === 0) { d = new Date(ano, mes - 1, 18 - (dow18 === 0 ? 3 : dow18 === 6 ? 2 : 1)); }
+  const antecipado = d.getDate() !== 18 && (dow18 === 5 || dow18 === 6 || dow18 === 0);
+  return { dia: d.getDate(), texto: `${DIAS[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, antecipado, original: DIAS[dow18], doCronograma: !!boloCron };
 }
 
 // Nome nas peças: primeiro nome; se repetir no mês, acrescenta a inicial do último sobrenome.
@@ -82,7 +82,7 @@ function htmlMural(pessoas, mes, ano) {
   const g = n <= 6 ? [120, 40, 52, 24] : n <= 9 ? [110, 36, 46, 22] : [96, 32, 42, 20];
   const ph = duas ? g[0] : 124, fn = duas ? g[1] : 46, fd = duas ? g[2] : 62, fs = duas ? g[3] : 28, dw = duas ? 100 : 130;
   const b = dataBolo(ano, mes);
-  const nota = b.antecipado ? `Como o dia 18 cai ${b.original === "sexta-feira" ? "numa" : "num"} ${b.original}, antecipamos para quinta. Venha celebrar com a gente!` : "Venha celebrar com a gente!";
+  const nota = b.antecipado ? `Como o dia 18 cai ${b.original === "sexta-feira" ? "numa" : "num"} ${b.original}, antecipamos a data. Venha celebrar com a gente!` : "Venha celebrar com a gente!";
   const itens = pessoas.map((p) => `<div class="it" style="gap:${duas ? 18 : 30}px;padding:${duas ? 8 : 12}px ${duas ? 20 : 34}px"><div class="dia" style="font-size:${fd}px;width:${dw}px">${pad(p.dia)}</div><div class="foto" style="width:${ph}px;height:${ph}px;font-size:${Math.round(ph / 2.7)}px">${fotoHtml(p)}</div><div><div class="n" style="font-size:${fn}px">${esc(p.exib)}</div><div class="s" style="font-size:${fs}px">${esc(p.departamento || "")}</div></div></div>`).join("");
   const rows = duas ? Math.ceil(n / 2) : n;
   return `<div class="mural-a4"><div class="cab"><img class="logo" src="${LOGO_BRANCO}" alt="Boxer"><span class="t">Mural oficial · Recursos Humanos</span></div>
@@ -111,6 +111,13 @@ async function carregarMes() {
   const { data, error } = await supabaseClient.rpc("endo_aniv_mes", { p_mes: mesSel });
   if (error) { aviso("Não consegui carregar os aniversariantes: " + esc(error.message), "erro"); return; }
   pessoasMes = nomesPecas(data || []);
+  boloCron = null;
+  try {
+    const r = await supabaseClient.from("endo_acoes").select("dados").eq("ano", anoSel);
+    const alvo = norm(`Aniversariantes de ${MESES[mesSel - 1]} — Bolo de aniversário`);
+    const a = (r.data || []).map((x) => x.dados || {}).find((d) => norm(d.nome) === alvo && d.status !== "Cancelada" && d.data);
+    if (a) boloCron = a.data;
+  } catch (e) { /* sem cronograma: usa a regra padrão */ }
   renderMes();
 }
 async function carregarLista() {
@@ -131,7 +138,7 @@ function renderMes() {
       <div class="acoes"><button class="btn-ic" data-foto="${p.id}" title="Trocar foto">📷</button><button class="btn-ic" data-nome="${p.id}" title="Como o nome aparece nas peças">✏️</button></div>
     </div>`).join("") : `<p class="text-muted">Nenhum aniversariante neste mês.</p>`;
   const b = dataBolo(anoSel, mesSel);
-  $("info-bolo").textContent = `Bolo coletivo: ${b.texto}${b.antecipado ? ` (dia 18 cai em ${b.original}; antecipado para quinta)` : ""}`;
+  $("info-bolo").textContent = `Bolo coletivo: ${b.texto} — ${b.doCronograma ? "data do cronograma" : "cronograma sem essa ação; usando a regra padrão (dia 18)"}${b.antecipado ? ` · dia 18 cai em ${b.original}, antecipado` : ""}`;
   $("info-fotos").textContent = pessoasMes.length ? (sem ? `${sem} de ${pessoasMes.length} sem foto: as peças usam as iniciais.` : "Todos com foto.") : "";
   const dias = [...new Set(pessoasMes.map((p) => p.dia))];
   $("sel-dia").innerHTML = dias.map((d) => `<option value="${d}">${pad(d)}/${pad(mesSel)}</option>`).join("");
@@ -220,10 +227,12 @@ async function fotosEmLote() {
   }
   let m = `<b>${ok.length}</b> foto(s) salva(s).`;
   if (amb.length) m += `<br>Mais de uma pessoa com esse nome (use nome e sobrenome no arquivo, ou o botão 📷 do cartão): ${esc(amb.join(", "))}`;
-  if (nao.length) m += `<br>Não encontrei a pessoa de: ${esc(nao.join(", "))}`;
+  if (nao.length) m += `<br><b>Foto sem nome na planilha</b> (renomeie o arquivo igual ao nome da planilha): ${esc(nao.join(", "))}`;
   if (erro.length) m += `<br>Erro em: ${esc(erro.join(", "))}`;
-  aviso(m, erro.length ? "erro" : "ok");
   await carregarMes(); await carregarLista();
+  const sem = listaGeral.filter((p) => p.ativo && !p.tem_foto).map((p) => p.nome);
+  if (sem.length) m += `<br><b>Nome na planilha sem foto (${sem.length})</b>: ${esc(sem.join(", "))}`;
+  aviso(m, erro.length || nao.length || amb.length || sem.length ? "erro" : "ok");
 }
 
 // ---------- Lista de colaboradores (XLSX): só nome, nascimento e departamento ----------
@@ -267,8 +276,8 @@ async function importarLista() {
 function renderGeral() {
   const q = norm($("busca-geral").value);
   const l = listaGeral.filter((p) => !q || norm(p.nome + " " + (p.departamento || "")).includes(q));
-  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</td><td>${esc(p.nome_exibicao)}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${esc(p.departamento || "")}</td><td>${p.tem_foto ? "✅" : "—"}</td><td><button class="btn-ic" data-foto="${p.id}">📷</button></td></tr>`).join("");
-  $("cont-geral").textContent = `${listaGeral.filter((p) => p.ativo).length} ativos`;
+  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</td><td>${esc(p.nome_exibicao)}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${esc(p.departamento || "")}</td><td>${p.tem_foto ? "✅" : "—"}</td><td><button class="btn-ic" data-foto="${p.id}" title="Enviar foto">📷</button> <button class="btn-ic" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
+  $("cont-geral").textContent = `${listaGeral.filter((p) => p.ativo).length} ativos · ${listaGeral.filter((p) => p.ativo && !p.tem_foto).length} sem foto`;
 }
 
 // ---------- Eventos ----------
@@ -277,7 +286,7 @@ function iniciar() {
   selMes.innerHTML = MESES.map((m, i) => `<option value="${i + 1}" ${i + 1 === mesSel ? "selected" : ""}>${m}</option>`).join("");
   selAno.innerHTML = [anoSel - 1, anoSel, anoSel + 1, anoSel + 2].map((a) => `<option ${a === anoSel ? "selected" : ""}>${a}</option>`).join("");
   selMes.onchange = () => { mesSel = Number(selMes.value); carregarMes(); };
-  selAno.onchange = () => { anoSel = Number(selAno.value); renderMes(); };
+  selAno.onchange = () => { anoSel = Number(selAno.value); carregarMes(); };
   $("btn-tag").onclick = () => { const h = htmlFolhasTag(pessoasMes, mesSel); mostrarPreview(`<div style="width:210mm">${h}</div>`, 794); };
   $("btn-tag-imp").onclick = () => imprimir(htmlFolhasTag(pessoasMes, mesSel));
   $("btn-mural").onclick = () => mostrarPreview(htmlMural(pessoasMes, mesSel, anoSel), 1240);
@@ -290,7 +299,15 @@ function iniciar() {
   $("busca-geral").oninput = renderGeral;
   $("btn-geral").onclick = async () => { const d = $("bloco-geral"); d.style.display = d.style.display === "none" ? "" : "none"; if (!listaCarregada) await carregarLista(); };
   document.addEventListener("click", async (ev) => {
-    const bf = ev.target.closest("[data-foto]"), bn = ev.target.closest("[data-nome]");
+    const bf = ev.target.closest("[data-foto]"), bn = ev.target.closest("[data-nome]"), ba = ev.target.closest("[data-ativar]");
+    if (ba) {
+      const p = listaGeral.find((x) => x.id === ba.dataset.ativar); if (!p) return;
+      const novo = ba.dataset.para === "1";
+      if (!confirm(novo ? `Reativar ${p.nome}? Volta a aparecer nas peças.` : `Desativar ${p.nome}? Deixa de aparecer nas peças (cadastro e foto ficam guardados).`)) return;
+      const { error } = await supabaseClient.rpc("endo_aniv_ativar", { p_id: p.id, p_ativo: novo });
+      if (error) aviso("Erro: " + esc(error.message), "erro"); else { aviso(novo ? "Reativado." : "Desativado.", "ok"); await carregarLista(); await carregarMes(); }
+      return;
+    }
     if (bf) {
       const [f] = await escolherArquivos("image/*,.heic,.heif", false); if (!f) return;
       try { await salvarFoto(bf.dataset.foto, f); aviso("Foto salva.", "ok"); await carregarMes(); if (listaCarregada) await carregarLista(); } catch (e) { aviso("Erro na foto: " + esc(e.message), "erro"); }
