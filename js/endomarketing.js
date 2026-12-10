@@ -96,7 +96,7 @@ async function carregar(primeira) {
   const ano = Number($("filtro-ano").value);
   const [ea, dq, sp] = await Promise.all([
     supabaseClient.from("endo_acoes").select("*").eq("ano", ano).order("id"),
-    supabaseClient.from("cipa_dqs").select("id,acao,significado,classificacao,data_prevista,status").eq("ano", ano),
+    supabaseClient.from("cipa_dqs").select("id,acao,significado,classificacao,base_legal,data_prevista,status").eq("ano", ano),
     supabaseClient.from("cipa_sipat").select("id,ano,tema,atividades:cipa_sipat_atividades(id,data,titulo,responsavel,status)"),
   ]);
   [ea, dq, sp].forEach((r) => r.error && console.error(r.error));
@@ -110,7 +110,7 @@ async function carregar(primeira) {
     if (!d.data_prevista || !diasCampanha.has(d.data_prevista)) return;
     itensCipa.push({
       origem: "cipa", id: "dqs-" + d.id, nome: `${titulo(d.acao)} — Diálogo de Segurança`, categoria: "CIPA", data: d.data_prevista, mes: Number(d.data_prevista.slice(5, 7)),
-      status: statusNorm(d.status), responsavel: "CIPA", custo: null, custoReal: null, tema: "", obrig: (d.classificacao ? d.classificacao === "Obrigatória" : classifPorTexto((d.acao || "") + " " + (d.significado || "")) === "Obrigatória") ? "Obrigatória" : "Não obrigatória", descricao: "", link: "dqs.html?dqs=" + d.id, jaNoEndo: false,
+      status: statusNorm(d.status), responsavel: "CIPA", custo: null, custoReal: null, tema: "", baseLegal: d.base_legal || "", obrig: (d.classificacao ? d.classificacao === "Obrigatória" : classifPorTexto((d.acao || "") + " " + (d.significado || "")) === "Obrigatória") ? "Obrigatória" : "Não obrigatória", descricao: "", link: "dqs.html?dqs=" + d.id, jaNoEndo: false,
     });
   });
   (sp.data || []).forEach((s) =>
@@ -118,7 +118,7 @@ async function carregar(primeira) {
       if (!a.data || Number(a.data.slice(0, 4)) !== ano) return;
       itensCipa.push({
         origem: "cipa", id: "sipat-" + a.id, nome: `SIPAT · ${a.titulo}`, categoria: "CIPA", data: a.data, mes: Number(a.data.slice(5, 7)),
-        status: statusNorm(a.status), responsavel: a.responsavel || "CIPA", custo: null, custoReal: null, obrig: "Obrigatória", tema: s.tema || "", descricao: "", link: "sipat.html",
+        status: statusNorm(a.status), responsavel: a.responsavel || "CIPA", custo: null, custoReal: null, obrig: "Obrigatória", baseLegal: 'NR-5, item 5.3.1, alínea "i" (SIPAT)', tema: s.tema || "", descricao: "", link: "sipat.html",
         jaNoEndo: acoes.some((x) => x.data === a.data && /sipat/i.test(x.nome)),
       });
     })
@@ -203,16 +203,23 @@ function renderCronograma() {
     porMes[m].map((x, k) => {
       const sub = [x.tema, x.origem === "cipa" ? "do sistema CIPA" : ""].filter(Boolean).join(" · ");
       const obrig = x.obrig ? ` <span class="${x.obrig === "Obrigatória" ? "obrig-s" : "obrig-n"}">${x.obrig}</span>` : "";
+      const bl = x.obrig === "Obrigatória" ? (x.baseLegal || (typeof BASE_LEGAL_PADRAO !== "undefined" ? BASE_LEGAL_PADRAO : "")) : "";
+      const legal = bl ? `<div class="crono-legal">⚖️ ${typeof baseLegalHtml === "function" ? baseLegalHtml(bl) : escHtml(bl)}</div>` : "";
       const s = statusExibido(x);
       return `<tr class="crono-linha${k === 0 ? " crono-1a" : ""}" data-id="${escHtml(x.id)}" data-o="${x.origem}" title="Abrir">
         ${k === 0 ? `<td class="crono-mes" rowspan="${porMes[m].length}">${m ? SIGLA_MES[m - 1] : "—"}</td>` : ""}
         <td class="crono-dr">${x.data ? formatarDataBR(x.data).slice(0, 5) : '<span class="text-muted">-</span>'}</td>
-        <td class="${x.temaDefinir ? "tema-definir" : ""}"><b>${escHtml(x.nome)}</b>${sub ? ` <span class="crono-def">· ${escHtml(sub)}</span>` : ""}${obrig}</td>
+        <td class="${x.temaDefinir ? "tema-definir" : ""}"><b>${escHtml(x.nome)}</b>${sub ? ` <span class="crono-def">· ${escHtml(sub)}</span>` : ""}${obrig}${legal}</td>
         <td>${escHtml(x.responsavel || "")}</td>
-        <td class="crono-st"><span class="st-b st-b-${SITU_CLASSE[s]}">${s}</span></td></tr>`;
+        <td class="crono-st"><span class="st-b st-b-${SITU_CLASSE[s]}">${s}</span></td>
+        ${acesso.editor ? `<td class="crono-dr" style="white-space:nowrap;">${x.origem === "endo" ? `<button class="btn-ic" data-a="dup" title="Duplicar">📄</button> <button class="btn-ic" data-a="del" title="Excluir" style="color:#b91c1c;">🗑️</button>` : ""}</td>` : ""}</tr>`;
     }).join("")).join("");
-  tab.innerHTML = `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:70px;">Mês</th><th style="width:70px;">Data</th><th>Ação</th><th style="width:110px;">Quem executa</th><th style="width:110px;">Status</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
-  tab.querySelectorAll("tr.crono-linha").forEach((tr) => tr.addEventListener("click", () => abrirItem(tr.dataset.id, tr.dataset.o)));
+  tab.innerHTML = `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:70px;">Mês</th><th style="width:70px;">Data</th><th>Ação</th><th style="width:110px;">Quem executa</th><th style="width:110px;">Status</th>${acesso.editor ? '<th style="width:80px;">Ações</th>' : ""}</tr></thead><tbody>${linhas}</tbody></table></div>`;
+  tab.querySelectorAll("tr.crono-linha").forEach((tr) => tr.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-a]");
+    if (b) { ev.stopPropagation(); return b.dataset.a === "dup" ? abrirFicha(null, tr.dataset.id) : excluirAcao(tr.dataset.id); }
+    abrirItem(tr.dataset.id, tr.dataset.o);
+  }));
 }
 function abrirItem(id, origem) {
   if (origem === "cipa") {
@@ -276,6 +283,15 @@ function proximoId(ano) {
   return `${ano}-${String(n + 1).padStart(3, "0")}`;
 }
 
+async function excluirAcao(id) {
+  const r = acoes.find((x) => x.id === id);
+  if (!r || !confirmarExclusao(`Excluir "${r.nome}"?`)) return;
+  const { error } = await supabaseClient.from("endo_acoes").delete().eq("id", id);
+  if (error) return showToast("Não foi possível excluir: " + error.message, "error");
+  showToast("Ação excluída.", "success");
+  await carregar();
+}
+
 function abrirFicha(id, copiaDe) {
   const base = id ? acoes.find((x) => x.id === id) : copiaDe ? acoes.find((x) => x.id === copiaDe) : null;
   if (id && !base) return;
@@ -302,24 +318,11 @@ function abrirFicha(id, copiaDe) {
     </div>
     ${r.cipa ? '<p class="small text-muted">Esta ação também aparece no sistema da CIPA.</p>' : ""}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;">
-      ${acesso.editor && !novo ? '<button class="btn btn-outline" id="e-dup">📄 Duplicar</button><button class="btn btn-outline" id="e-del" style="color:#b91c1c;">🗑️ Excluir</button>' : ""}
       ${acesso.editor ? '<button class="btn btn-primary" id="e-salvar">Salvar</button>' : ""}
     </div>`,
     720
   );
   if (!acesso.editor) return;
-  const dup = modal.querySelector("#e-dup");
-  if (dup) dup.onclick = () => { fecharModalHtml(); abrirFicha(null, id); };
-  const del = modal.querySelector("#e-del");
-  if (del)
-    del.onclick = async () => {
-      if (!confirmarExclusao(`Excluir "${r.nome}"?`)) return;
-      const { error } = await supabaseClient.from("endo_acoes").delete().eq("id", id);
-      if (error) return showToast("Não foi possível excluir: " + error.message, "error");
-      showToast("Ação excluída.", "success");
-      fecharModalHtml();
-      await carregar();
-    };
   modal.querySelector("#e-salvar").onclick = async () => {
     const nome = ler(modal, "e-nome");
     if (!nome) return showToast("Informe o nome da ação.", "error");

@@ -234,12 +234,12 @@ function abrirDqs(id) {
   if (!r) return;
   const anexos = Array.isArray(r.anexos) ? [...r.anexos] : [];
   const modal = abrirModalHtml(
-    novo ? "Novo DQS" : escHtml((r.ordem ? dqsOrdemRotulo(r.ordem) + " - " : "") + r.acao),
+    novo ? "Novo DQS" : escHtml(r.acao),
     `${datalist()}
     <div class="secao-ficha" style="border:0;margin-top:0;padding-top:0;"><h4>1 · Planejamento</h4>
       <div class="form-grid">
-        ${campoTexto("f-ordem", "Nº", r.ordem, { cheio: false })}
-        ${campoTexto("f-acao", "Ação (campanha) *", r.acao, { cheio: false })}
+        <div class="field"><label>Tipo</label><div class="campo-leitura">DQS</div></div>
+        ${campoTexto("f-acao", "Ação a ser desenvolvida *", r.acao, { cheio: false })}
         ${campoTexto("f-data", "Quando", r.data_prevista, { tipo: "date", cheio: false })}
         ${campoTexto("f-resp", "Responsável (quem vai conduzir)", r.responsavel, { cheio: false, lista: "lista-membros" })}
         ${campoClassif("f-class", r.classificacao, "Não obrigatória")}
@@ -291,7 +291,7 @@ function abrirDqs(id) {
   modal.querySelector("#f-salvar").onclick = async () => {
     const dados = {
       ano: r.ano,
-      ordem: lerCampo(modal, "f-ordem"),
+      ordem: r.ordem || null,
       acao: lerCampo(modal, "f-acao"),
       data_prevista: lerCampo(modal, "f-data"),
       responsavel: lerCampo(modal, "f-resp"),
