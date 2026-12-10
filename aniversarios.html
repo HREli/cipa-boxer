@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aniversariantes — Endomarketing Boxer</title>
+<link rel="icon" type="image/svg+xml" href="https://yybkkmjplzxxwsepkuuf.supabase.co/storage/v1/object/public/fotos/marca/favicon-boxer.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css?v=2026120926" />
+<link rel="stylesheet" href="css/cipa.css?v=2026110201" />
+<link rel="stylesheet" href="css/aniversarios.css?v=2026121101" />
+<style>
+  :root { --endo: #6d28d9; --endo-2: #7c3aed; }
+  .topbar h1, .topbar-titulo h1 { color:#fff !important; }
+  .topbar { border-bottom:4px solid var(--endo) !important; }
+  .topbar::after { background:linear-gradient(90deg, transparent, var(--endo-2), var(--endo), transparent) !important; }
+  .btn-primary { background:linear-gradient(135deg, var(--endo-2), var(--endo)) !important; box-shadow:0 6px 18px rgba(109,40,217,.3) !important; }
+  .tab-btn.active { background:linear-gradient(135deg, var(--endo-2), var(--endo)) !important; color:#fff !important; }
+  .tab-link{text-decoration:none;display:inline-block}
+  .btn-ic { background:none; border:1px solid #cfd4da; border-radius:6px; padding:3px 7px; cursor:pointer; font-size:.9rem; }
+  .btn-ic:hover { background:#f3f4f6; }
+  h2.sec{font-size:1.05rem;margin:18px 0 6px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a href="index.html" class="logo-link"><img src="https://yybkkmjplzxxwsepkuuf.supabase.co/storage/v1/object/public/fotos/marca/logo-boxer-branca.png" alt="Boxer Soldas" class="logo-boxer" /></a>
+  <div class="topbar-titulo"><h1>Endomarketing</h1></div>
+  <a href="index.html" class="back-link">← Menu Principal</a>
+</header>
+
+<div class="container container-largo">
+  <div id="config-warning" class="config-warning" style="display:none;"></div>
+
+  <div class="tabs">
+    <a class="tab-btn tab-link" href="endomarketing.html">📋 Cronograma geral</a>
+    <button class="tab-btn active" type="button">🎂 Aniversariantes</button>
+    <a class="tab-btn tab-link" href="index.html">🛡️ CIPA</a>
+  </div>
+
+  <div id="aviso-aniv" class="aviso-lgpd" style="display:none;"></div>
+
+  <div class="aniv-barra">
+    <div class="field" style="min-width:150px;"><label>Mês</label><select id="sel-mes"></select></div>
+    <div class="field" style="min-width:100px;"><label>Ano</label><select id="sel-ano"></select></div>
+    <div class="small text-muted" style="padding-bottom:8px;"><span id="info-bolo"></span><br><span id="info-fotos"></span></div>
+  </div>
+
+  <h2 class="sec">Aniversariantes de <span id="tit-mes"></span></h2>
+  <div class="aniv-lista" id="aniv-lista"></div>
+
+  <h2 class="sec">Gerar peças</h2>
+  <div class="aniv-barra">
+    <div><button class="btn btn-primary" id="btn-tag" type="button">👁️ Tag de mesa</button> <button class="btn" id="btn-tag-imp" type="button">🖨️ Imprimir / PDF</button></div>
+    <div><button class="btn btn-primary" id="btn-mural" type="button">👁️ Mural</button> <button class="btn" id="btn-mural-imp" type="button">🖨️ Imprimir / PDF</button></div>
+    <div class="field" style="min-width:120px;"><label>Cartão do dia</label><select id="sel-dia"></select></div>
+    <div><button class="btn btn-primary" id="btn-cartao" type="button">👁️ Ver cartão</button> <button class="btn" id="btn-baixar" type="button">⬇️ Baixar imagem (WhatsApp)</button></div>
+  </div>
+  <p class="small text-muted" style="margin:-6px 0 6px;">Para imprimir em PDF: na janela de impressão marque "Gráficos de segundo plano" e deixe as margens em "Nenhuma". A tag sai em A4 com 4 tags A6, do tamanho do display das mesas.</p>
+  <div class="aniv-prev" id="preview"></div>
+
+  <h2 class="sec">Base de colaboradores</h2>
+  <div class="aviso-lgpd">Ficam guardados <b>somente nome, dia/mês do aniversário, departamento e foto</b>. O ano de nascimento, salário e CPF <b>não</b> são enviados: ao importar a planilha, só essas colunas são lidas, aqui no seu computador. A base não aparece em nenhuma tela aberta além desta.</div>
+  <div class="aniv-barra">
+    <button class="btn btn-primary" id="btn-importar" type="button">📥 Atualizar lista de colaboradores (planilha .xlsx)</button>
+    <button class="btn" id="btn-fotos" type="button">🖼️ Enviar fotos em lote</button>
+    <button class="btn" id="btn-geral" type="button">👥 Ver todos</button>
+  </div>
+  <p class="small text-muted" style="margin:-6px 0 6px;">Fotos em lote: o nome do arquivo identifica a pessoa (ex.: MURILU.jpg, JÉSSICA RAMOS.jpg). Aceita JPG, PNG e HEIC; a foto é recortada em quadrado para o rosto.</p>
+  <div id="bloco-geral" style="display:none;">
+    <div class="row mb-16"><div class="field" style="flex:1;max-width:320px;"><label>Buscar</label><input type="text" id="busca-geral" placeholder="Nome ou departamento" /></div><div class="small text-muted" id="cont-geral" style="align-self:flex-end;padding-bottom:8px;"></div></div>
+    <div class="panel"><div class="table-wrap"><table class="aniv-tabela"><thead><tr><th>Nome</th><th>Nas peças</th><th>Aniversário</th><th>Departamento</th><th>Foto</th><th></th></tr></thead><tbody id="tab-geral"></tbody></table></div></div>
+  </div>
+</div>
+
+<div id="area-impressao"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<script src="js/supabaseClient.js?v=2026110202"></script>
+<script src="js/aniversarios.js?v=2026121101"></script>
+</body>
+</html>

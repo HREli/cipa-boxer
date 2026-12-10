@@ -1,0 +1,307 @@
+// =========================================================================
+// ENDOMARKETING — Aniversariantes: base protegida + geração das peças aprovadas
+// (tag de mesa A4 com 4 tags A6, mural A4 e cartão do dia para o WhatsApp)
+// Dados: somente nome, dia/mês e departamento (sem ano de nascimento, salário ou CPF).
+// =========================================================================
+const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const DIAS = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+const LOGO_COR = "assets/aniv/logo-colorido.svg";
+const LOGO_BRANCO = "assets/aniv/logo-branco-crop.svg";
+const SVG_BOLO = (s, c) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 21h16M5 21v-7h14v7M5 17c2 2 4-2 7 0s5-2 7 0M12 14V9M12 4c1 1.2 1 2.4 0 3.2-1-.8-1-2 0-3.2z"/></svg>`;
+const SVG_CHAPEU = (s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="#25bbee" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21 12 6l7 15z"/><path d="M8.6 14.5h6.8M6.9 18.5h10.2"/><circle cx="12" cy="4" r="1.2"/></svg>`;
+
+let anoSel = new Date().getFullYear();
+let mesSel = new Date().getMonth() + 1;
+let pessoasMes = [];     // com foto
+let listaGeral = [];     // sem foto (admin)
+let listaCarregada = false;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+function aviso(msg, tipo) {
+  const el = $("aviso-aniv");
+  el.className = "aviso-lgpd";
+  el.style.display = msg ? "" : "none";
+  el.style.borderLeftColor = tipo === "erro" ? "#dc2626" : tipo === "ok" ? "#16a34a" : "#d99a00";
+  el.innerHTML = msg;
+}
+
+// ---------- Regras de data ----------
+// Bolo: dia 18; se cair de sexta a domingo, antecipa para a quinta-feira anterior.
+function dataBolo(ano, mes) {
+  const d = new Date(ano, mes - 1, 18);
+  const dow = d.getDay();
+  let antecipado = false, original = DIAS[dow];
+  if (dow === 5 || dow === 6 || dow === 0) {
+    const volta = dow === 0 ? 3 : dow === 6 ? 2 : 1;
+    d.setDate(18 - volta); antecipado = true;
+  }
+  return { dia: d.getDate(), texto: `${DIAS[d.getDay()]}, ${pad(d.getDate())}/${pad(mes)}`, antecipado, original };
+}
+
+// Nome nas peças: primeiro nome; se repetir no mês, acrescenta a inicial do último sobrenome.
+function nomesPecas(lista) {
+  const cont = {};
+  lista.forEach((p) => { const k = norm(p.nome_exibicao); cont[k] = (cont[k] || 0) + 1; });
+  return lista.map((p) => {
+    let n = p.nome_exibicao;
+    if (cont[norm(n)] > 1) {
+      const partes = String(p.nome).split(" ").filter((w) => !["de","da","do","dos","das"].includes(w.toLowerCase()));
+      const ult = partes[partes.length - 1];
+      if (ult && norm(ult) !== norm(n)) n += " " + ult[0].toUpperCase() + ".";
+    }
+    return { ...p, exib: n };
+  });
+}
+const inicial = (p) => (p.exib || p.nome_exibicao || "?").slice(0, 2);
+const fotoHtml = (p, extra = "") => p.foto ? `<img src="${esc(p.foto)}" alt="" ${extra}>` : `<span>${esc(inicial(p))}</span>`;
+const varal = (n, passo, ini) => Array.from({ length: n }, (_, i) => `<i style="left:${ini + i * passo}px"></i>`).join("");
+
+// ---------- Peça 1: Tag de mesa (A4 com 4 tags A6) ----------
+function htmlTagUnica(pessoas, mes) {
+  const n = pessoas.length, cols = n <= 4 ? 2 : 3;
+  const ph = n <= 4 ? 26 : n <= 6 ? 24 : 21, fs = n <= 4 ? 4.2 : n <= 6 ? 3.6 : 3.3;
+  const bands = Array.from({ length: 11 }, (_, i) => `<i style="left:${(i * 9.2).toFixed(1)}mm"></i>`).join("");
+  const itens = pessoas.map((p) => `<div class="p"><div class="f" style="width:${ph - 3}mm;height:${ph - 3}mm;font-size:${(ph / 3.5).toFixed(1)}mm">${fotoHtml(p)}</div><div class="dia" style="font-size:${(fs + 1.2).toFixed(1)}mm">${pad(p.dia)}/${pad(p.mes)}</div><div class="n" style="font-size:${fs}mm">${esc(p.exib)}</div></div>`).join("");
+  return `<div class="tag"><div class="cord"></div><div class="band">${bands}</div>
+    <img class="lg" src="${LOGO_COR}" alt="Boxer"><div class="kk">${SVG_BOLO("3.6mm", "#1d327b")}<span>${MESES[mes - 1]}</span></div>
+    <h1>Hora do <span>parabéns!</span></h1><div class="fio"></div>
+    <div class="g" style="grid-template-columns:repeat(${cols},1fr)">${itens}</div></div>`;
+}
+function htmlFolhasTag(pessoas, mes) {
+  const grupos = [];
+  for (let i = 0; i < pessoas.length; i += 9) grupos.push(pessoas.slice(i, i + 9));
+  return grupos.map((g) => { const t = htmlTagUnica(g, mes); return `<div class="folha-tag">${t}${t}${t}${t}</div>`; }).join("");
+}
+
+// ---------- Peça 2: Mural (A4, 1240x1754) ----------
+function htmlMural(pessoas, mes, ano) {
+  const n = pessoas.length, duas = n > 4;
+  const g = n <= 6 ? [120, 40, 52, 24] : n <= 9 ? [110, 36, 46, 22] : [96, 32, 42, 20];
+  const ph = duas ? g[0] : 124, fn = duas ? g[1] : 46, fd = duas ? g[2] : 62, fs = duas ? g[3] : 28, dw = duas ? 100 : 130;
+  const b = dataBolo(ano, mes);
+  const nota = b.antecipado ? `Como o dia 18 cai ${b.original === "sexta-feira" ? "numa" : "num"} ${b.original}, antecipamos para quinta. Venha celebrar com a gente!` : "Venha celebrar com a gente!";
+  const itens = pessoas.map((p) => `<div class="it" style="gap:${duas ? 18 : 30}px;padding:${duas ? 8 : 12}px ${duas ? 20 : 34}px"><div class="dia" style="font-size:${fd}px;width:${dw}px">${pad(p.dia)}</div><div class="foto" style="width:${ph}px;height:${ph}px;font-size:${Math.round(ph / 2.7)}px">${fotoHtml(p)}</div><div><div class="n" style="font-size:${fn}px">${esc(p.exib)}</div><div class="s" style="font-size:${fs}px">${esc(p.departamento || "")}</div></div></div>`).join("");
+  const rows = duas ? Math.ceil(n / 2) : n;
+  return `<div class="mural-a4"><div class="cab"><img class="logo" src="${LOGO_BRANCO}" alt="Boxer"><span class="t">Mural oficial · Recursos Humanos</span></div>
+    <div class="var">${varal(12, 104, 20)}</div><div class="chapeu">${SVG_CHAPEU(92)}</div>
+    <h1>Aniversariantes<br>de <span>${MESES[mes - 1]}</span></h1>
+    <div class="sub">Parabéns a cada aniversariante, e que a gente construa junto um novo ano de conquistas.</div>
+    <div class="lista" style="grid-template-columns:repeat(${duas ? 2 : 1},1fr);grid-auto-flow:column;grid-template-rows:repeat(${rows},auto)">${itens}</div>
+    <div class="bolo"><div style="display:flex;gap:22px;align-items:center">${SVG_BOLO(64, "#fff")}<div>Parabéns coletivo com bolo: ${b.texto}<small>${nota}</small></div></div></div>
+    <div class="rod"><span>www.boxersoldas.com.br</span><span>@boxersoldas</span></div></div>`;
+}
+
+// ---------- Peça 3: Cartão do dia (WhatsApp, 1080x1080) ----------
+function htmlCartao(pessoas, dia, mes) {
+  const n = pessoas.length, cols = n <= 3 ? n : n === 4 ? 2 : 3;
+  const ph = { 1: 430, 2: 340, 3: 290 }[n] || (n <= 4 ? 250 : 200), fs = { 1: 64, 2: 54, 3: 48 }[n] || (n <= 4 ? 42 : 36);
+  const itens = pessoas.map((p) => `<div class="p"><div class="f" style="width:${ph}px;height:${ph}px;font-size:${Math.round(ph / 3)}px">${fotoHtml(p)}</div><div class="n" style="font-size:${fs}px">${esc(p.exib)}</div><div class="s" style="font-size:${Math.round(fs / 2) + 6}px">${esc(p.departamento || "")}</div></div>`).join("");
+  const frase = n === 1 ? "Parabéns! Que a gente construa junto um novo ano de conquistas." : "Parabéns a vocês! Que a gente construa junto um novo ano de conquistas.";
+  return `<div class="cartao"><div class="cord"></div><div class="band">${varal(12, 100, 0)}</div>
+    <img class="lg" src="${LOGO_COR}" alt="Boxer"><div class="kk">${SVG_BOLO(40, "#1d327b")}<span>${dia} de ${MESES[mes - 1].toLowerCase()}</span></div>
+    <h1>Feliz <span>aniversário!</span></h1><div class="g" style="grid-template-columns:repeat(${cols},1fr)">${itens}</div>
+    <div class="rod2"></div><div class="rod">${SVG_BOLO(62, "#1d327b")}<span style="max-width:860px">${frase}</span></div></div>`;
+}
+
+// ---------- Carregamento ----------
+async function carregarMes() {
+  const { data, error } = await supabaseClient.rpc("endo_aniv_mes", { p_mes: mesSel });
+  if (error) { aviso("Não consegui carregar os aniversariantes: " + esc(error.message), "erro"); return; }
+  pessoasMes = nomesPecas(data || []);
+  renderMes();
+}
+async function carregarLista() {
+  const { data, error } = await supabaseClient.rpc("endo_aniv_lista");
+  if (error) { aviso("Não consegui carregar a lista geral: " + esc(error.message), "erro"); return; }
+  listaGeral = data || []; listaCarregada = true;
+  renderGeral();
+}
+
+// ---------- Tela ----------
+function renderMes() {
+  const sem = pessoasMes.filter((p) => !p.foto).length;
+  $("tit-mes").textContent = `${MESES[mesSel - 1]} de ${anoSel}`;
+  $("aniv-lista").innerHTML = pessoasMes.length ? pessoasMes.map((p) => `
+    <div class="aniv-card" data-id="${p.id}">
+      <div class="aniv-foto">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : esc(inicial(p))}</div>
+      <div><div class="dia">${pad(p.dia)}/${pad(p.mes)}</div><div class="nome">${esc(p.exib)}</div><div class="dep">${esc(p.departamento || "")}</div></div>
+      <div class="acoes"><button class="btn-ic" data-foto="${p.id}" title="Trocar foto">📷</button><button class="btn-ic" data-nome="${p.id}" title="Como o nome aparece nas peças">✏️</button></div>
+    </div>`).join("") : `<p class="text-muted">Nenhum aniversariante neste mês.</p>`;
+  const b = dataBolo(anoSel, mesSel);
+  $("info-bolo").textContent = `Bolo coletivo: ${b.texto}${b.antecipado ? ` (dia 18 cai em ${b.original}; antecipado para quinta)` : ""}`;
+  $("info-fotos").textContent = pessoasMes.length ? (sem ? `${sem} de ${pessoasMes.length} sem foto: as peças usam as iniciais.` : "Todos com foto.") : "";
+  const dias = [...new Set(pessoasMes.map((p) => p.dia))];
+  $("sel-dia").innerHTML = dias.map((d) => `<option value="${d}">${pad(d)}/${pad(mesSel)}</option>`).join("");
+  ["btn-tag", "btn-mural", "btn-cartao", "btn-baixar"].forEach((i) => ($(i).disabled = !pessoasMes.length));
+  $("preview").innerHTML = "";
+}
+
+function mostrarPreview(html, larguraPx) {
+  const area = $("preview");
+  area.innerHTML = `<div class="escala-wrap"><div class="escala">${html}</div></div>`;
+  const wrap = area.firstChild, esc_ = wrap.firstChild;
+  const disp = Math.min(area.clientWidth - 32, 760), s = Math.min(1, disp / larguraPx);
+  esc_.style.transform = `scale(${s})`; esc_.style.transformOrigin = "top left";
+  wrap.style.width = Math.round(larguraPx * s) + "px"; wrap.style.height = Math.round(esc_.firstElementChild.offsetHeight * s) + "px";
+}
+function pessoasDoDia() { const d = Number($("sel-dia").value); return pessoasMes.filter((p) => p.dia === d); }
+
+function imprimir(html, classeEscala) {
+  $("area-impressao").innerHTML = classeEscala ? `<div class="${classeEscala}">${html}</div>` : html;
+  document.body.classList.add("imprimindo");
+  const fim = () => { document.body.classList.remove("imprimindo"); $("area-impressao").innerHTML = ""; window.removeEventListener("afterprint", fim); };
+  window.addEventListener("afterprint", fim);
+  setTimeout(() => window.print(), 150);
+}
+
+async function baixarCartao() {
+  const pes = pessoasDoDia(); if (!pes.length) return;
+  const dia = Number($("sel-dia").value);
+  const host = document.createElement("div");
+  host.style.cssText = "position:fixed;left:-3000px;top:0";
+  host.innerHTML = htmlCartao(pes, pad(dia), mesSel);
+  document.body.appendChild(host);
+  try {
+    if (!window.html2canvas) throw new Error("A biblioteca de imagem não carregou. Verifique a internet.");
+    await document.fonts.ready;
+    const c = await window.html2canvas(host.firstElementChild, { width: 1080, height: 1080, scale: 1, backgroundColor: "#ffffff", useCORS: true });
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png"); a.download = `Cartao aniversario ${pad(dia)}-${pad(mesSel)}.png`; a.click();
+  } catch (e) { aviso("Não consegui gerar a imagem: " + esc(e.message), "erro"); }
+  host.remove();
+}
+
+// ---------- Foto: recorte quadrado, 480px, JPEG ----------
+async function arquivoParaFoto(file) {
+  let blob = file;
+  if (/heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name)) {
+    if (!window.heic2any) throw new Error("Conversor de HEIC não carregou");
+    const r = await window.heic2any({ blob: file, toType: "image/jpeg", quality: 0.9 });
+    blob = Array.isArray(r) ? r[0] : r;
+  }
+  const bmp = await createImageBitmap(blob);
+  const lado = Math.min(bmp.width, bmp.height);
+  const sx = Math.round((bmp.width - lado) / 2);
+  const sy = bmp.height > bmp.width ? Math.round((bmp.height - lado) * 0.12) : 0; // retrato: prioriza o rosto
+  const cv = document.createElement("canvas"); cv.width = cv.height = 480;
+  cv.getContext("2d").drawImage(bmp, sx, sy, lado, lado, 0, 0, 480, 480);
+  return cv.toDataURL("image/jpeg", 0.82);
+}
+async function salvarFoto(id, file) {
+  const foto = await arquivoParaFoto(file);
+  const { error } = await supabaseClient.rpc("endo_aniv_atualizar", { p_id: id, p_nome_exibicao: null, p_foto: foto, p_remover_foto: false });
+  if (error) throw new Error(error.message);
+}
+
+function escolherArquivos(accept, multiple) {
+  return new Promise((res) => {
+    const i = document.createElement("input"); i.type = "file"; i.accept = accept; i.multiple = !!multiple;
+    i.onchange = () => res(Array.from(i.files || [])); i.click();
+  });
+}
+
+// Fotos em lote: o nome do arquivo precisa identificar UMA pessoa (ex.: "MURILU.jpg", "JÉSSICA RAMOS.jpg")
+async function fotosEmLote() {
+  const arqs = await escolherArquivos("image/*,.heic,.heif", true);
+  if (!arqs.length) return;
+  if (!listaCarregada) await carregarLista();
+  aviso(`Processando ${arqs.length} foto(s)...`);
+  const ok = [], amb = [], nao = [], erro = [];
+  for (const f of arqs) {
+    const stem = norm(f.name.replace(/\.[^.]+$/, "")).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    const toks = stem.split(" ").filter(Boolean);
+    const cand = listaGeral.filter((p) => p.ativo && toks.every((t) => norm(p.nome).split(" ").includes(t)));
+    if (!toks.length || !cand.length) { nao.push(f.name); continue; }
+    if (cand.length > 1) { amb.push(f.name); continue; }
+    try { await salvarFoto(cand[0].id, f); ok.push(f.name); } catch (e) { erro.push(f.name + " (" + e.message + ")"); }
+  }
+  let m = `<b>${ok.length}</b> foto(s) salva(s).`;
+  if (amb.length) m += `<br>Mais de uma pessoa com esse nome (use nome e sobrenome no arquivo, ou o botão 📷 do cartão): ${esc(amb.join(", "))}`;
+  if (nao.length) m += `<br>Não encontrei a pessoa de: ${esc(nao.join(", "))}`;
+  if (erro.length) m += `<br>Erro em: ${esc(erro.join(", "))}`;
+  aviso(m, erro.length ? "erro" : "ok");
+  await carregarMes(); await carregarLista();
+}
+
+// ---------- Lista de colaboradores (XLSX): só nome, nascimento e departamento ----------
+function lerNascimento(v) {
+  if (v instanceof Date) return { dia: v.getDate(), mes: v.getMonth() + 1 };
+  if (typeof v === "number") { const d = new Date(Math.round((v - 25569) * 86400 * 1000)); return { dia: d.getUTCDate(), mes: d.getUTCMonth() + 1 }; }
+  const m = String(v || "").match(/(\d{1,2})[\/.-](\d{1,2})/);
+  return m ? { dia: Number(m[1]), mes: Number(m[2]) } : null;
+}
+async function importarLista() {
+  const [f] = await escolherArquivos(".xlsx,.xls", false);
+  if (!f) return;
+  try {
+    if (!window.XLSX) throw new Error("Leitor de planilha não carregou. Verifique a internet.");
+    const wb = window.XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: false });
+    const ws = wb.Sheets["Ativos"] || wb.Sheets[wb.SheetNames[0]];
+    const linhas = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+    const hi = linhas.findIndex((l) => l.some((c) => norm(c) === "nome") && l.some((c) => norm(c).startsWith("data nasc")));
+    if (hi < 0) throw new Error('Não achei as colunas "Nome" e "Data Nasc" na planilha.');
+    const cab = linhas[hi].map(norm), iN = cab.indexOf("nome"), iD = cab.findIndex((c) => c.startsWith("data nasc")), iP = cab.indexOf("departamento");
+    const dados = [], falhas = [];
+    for (const l of linhas.slice(hi + 1)) {
+      const nome = String(l[iN] || "").trim(); if (!nome) continue;
+      const nasc = lerNascimento(l[iD]);
+      if (!nasc || nasc.mes < 1 || nasc.mes > 12) { falhas.push(nome); continue; }
+      const dep = String(l[iP] || "").trim().replace(/^EXpedição/i, "Expedição");
+      const bonito = nome.toLowerCase().split(" ").map((w) => ["de","da","do","dos","das"].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+      dados.push({ chave: norm(nome), nome: bonito, nome_exibicao: bonito.split(" ")[0], dia: nasc.dia, mes: nasc.mes, departamento: dep });
+    }
+    if (!dados.length) throw new Error("Nenhum colaborador lido.");
+    const sai = listaCarregada ? listaGeral.filter((p) => p.ativo && !dados.some((d) => d.chave === norm(p.nome))).length : 0;
+    if (!confirm(`Atualizar a lista com ${dados.length} colaboradores?\n\nSó nome, dia/mês de nascimento e departamento são enviados (salário, CPF e ano de nascimento ficam no seu computador).\n${sai ? `${sai} pessoa(s) que não estão mais na planilha serão desativadas.` : ""}`)) return;
+    const { data, error } = await supabaseClient.rpc("endo_aniv_sincronizar", { p_dados: dados });
+    if (error) throw new Error(error.message);
+    aviso(`Lista atualizada: <b>${data.processados}</b> colaboradores, <b>${data.desativados}</b> desativado(s).${falhas.length ? `<br>Sem data de nascimento válida: ${esc(falhas.join(", "))}` : ""}`, "ok");
+    await carregarMes(); await carregarLista();
+  } catch (e) { aviso("Não consegui importar: " + esc(e.message), "erro"); }
+}
+
+// ---------- Lista geral ----------
+function renderGeral() {
+  const q = norm($("busca-geral").value);
+  const l = listaGeral.filter((p) => !q || norm(p.nome + " " + (p.departamento || "")).includes(q));
+  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</td><td>${esc(p.nome_exibicao)}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${esc(p.departamento || "")}</td><td>${p.tem_foto ? "✅" : "—"}</td><td><button class="btn-ic" data-foto="${p.id}">📷</button></td></tr>`).join("");
+  $("cont-geral").textContent = `${listaGeral.filter((p) => p.ativo).length} ativos`;
+}
+
+// ---------- Eventos ----------
+function iniciar() {
+  const selMes = $("sel-mes"), selAno = $("sel-ano");
+  selMes.innerHTML = MESES.map((m, i) => `<option value="${i + 1}" ${i + 1 === mesSel ? "selected" : ""}>${m}</option>`).join("");
+  selAno.innerHTML = [anoSel - 1, anoSel, anoSel + 1, anoSel + 2].map((a) => `<option ${a === anoSel ? "selected" : ""}>${a}</option>`).join("");
+  selMes.onchange = () => { mesSel = Number(selMes.value); carregarMes(); };
+  selAno.onchange = () => { anoSel = Number(selAno.value); renderMes(); };
+  $("btn-tag").onclick = () => { const h = htmlFolhasTag(pessoasMes, mesSel); mostrarPreview(`<div style="width:210mm">${h}</div>`, 794); };
+  $("btn-tag-imp").onclick = () => imprimir(htmlFolhasTag(pessoasMes, mesSel));
+  $("btn-mural").onclick = () => mostrarPreview(htmlMural(pessoasMes, mesSel, anoSel), 1240);
+  $("btn-mural-imp").onclick = () => imprimir(htmlMural(pessoasMes, mesSel, anoSel), "mural-esc");
+  $("btn-cartao").onclick = () => mostrarPreview(htmlCartao(pessoasDoDia(), pad(Number($("sel-dia").value)), mesSel), 1080);
+  $("sel-dia").onchange = () => $("btn-cartao").click();
+  $("btn-baixar").onclick = baixarCartao;
+  $("btn-importar").onclick = importarLista;
+  $("btn-fotos").onclick = fotosEmLote;
+  $("busca-geral").oninput = renderGeral;
+  $("btn-geral").onclick = async () => { const d = $("bloco-geral"); d.style.display = d.style.display === "none" ? "" : "none"; if (!listaCarregada) await carregarLista(); };
+  document.addEventListener("click", async (ev) => {
+    const bf = ev.target.closest("[data-foto]"), bn = ev.target.closest("[data-nome]");
+    if (bf) {
+      const [f] = await escolherArquivos("image/*,.heic,.heif", false); if (!f) return;
+      try { await salvarFoto(bf.dataset.foto, f); aviso("Foto salva.", "ok"); await carregarMes(); if (listaCarregada) await carregarLista(); } catch (e) { aviso("Erro na foto: " + esc(e.message), "erro"); }
+    }
+    if (bn) {
+      const p = pessoasMes.find((x) => x.id === bn.dataset.nome); if (!p) return;
+      const n = prompt("Como o nome deve aparecer nas peças?", p.nome_exibicao); if (n === null || !n.trim()) return;
+      const { error } = await supabaseClient.rpc("endo_aniv_atualizar", { p_id: p.id, p_nome_exibicao: n.trim(), p_foto: null, p_remover_foto: false });
+      if (error) aviso("Erro: " + esc(error.message), "erro"); else { await carregarMes(); if (listaCarregada) await carregarLista(); }
+    }
+  });
+  carregarMes();
+}
+document.addEventListener("DOMContentLoaded", () => { if (typeof mostrarAvisoConfiguracao === "function") mostrarAvisoConfiguracao(); iniciar(); });

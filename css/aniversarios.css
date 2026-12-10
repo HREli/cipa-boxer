@@ -1,0 +1,90 @@
+/* Peças de aniversário (modelos aprovados) e tela Aniversariantes */
+.aniv-barra{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+.aniv-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:12px 0 18px}
+.aniv-card{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.aniv-foto{width:56px;height:56px;border-radius:50%;flex:none;overflow:hidden;background:#e9edf7;border:3px solid #25bbee;display:flex;align-items:center;justify-content:center;font-weight:800;color:#1d327b}
+.aniv-foto img{width:100%;height:100%;object-fit:cover}
+.aniv-card .dia{font-weight:800;color:#1d327b;font-size:1.2rem}
+.aniv-card .nome{font-weight:700;line-height:1.15}.aniv-card .dep{font-size:.8rem;color:#6b7280}
+.aniv-card .acoes{margin-left:auto;display:flex;gap:6px}
+.aniv-prev{background:#eef0f6;border-radius:12px;padding:16px;overflow:auto;margin-top:10px}
+.aniv-prev .escala{transform-origin:top left}
+.aniv-tabela td,.aniv-tabela th{font-size:.88rem}
+.aviso-lgpd{background:#fff8e1;border:1px solid #f1d98a;border-left:5px solid #d99a00;border-radius:10px;padding:10px 14px;font-size:.85rem;margin:10px 0}
+
+/* ===== TAG DE MESA: A4 com 4 tags A6 (modelo econômico aprovado) ===== */
+.folha-tag{width:210mm;height:297mm;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm;background:#fff;font-family:Inter,sans-serif;break-after:page}
+.tag{position:relative;overflow:hidden;background:#fff;border:.3mm solid #999;padding:6mm 7mm;color:#00083b;font-family:Inter,sans-serif}
+.tag .band{position:absolute;top:2mm;left:2mm;right:0;height:9mm}
+.tag .band i{position:absolute;top:0;width:7mm;height:6.4mm;background:#25bbee;clip-path:polygon(0 0,100% 0,50% 100%)}
+.tag .band i::after{content:"";position:absolute;left:.7mm;right:.7mm;top:.5mm;bottom:.9mm;background:#fff;clip-path:polygon(0 0,100% 0,50% 100%)}
+.tag .band i:nth-child(3n+2){background:#e30613}.tag .band i:nth-child(3n){background:#1d327b}
+.tag .cord{position:absolute;top:1.8mm;left:0;right:0;height:.35mm;background:#1d327b}
+.tag .lg{height:15mm;display:block;position:relative;margin:1mm 0 -4mm -3.5mm}
+.tag .kk{display:flex;align-items:center;gap:1.6mm;margin-top:3.5mm;font-size:3.1mm;font-weight:700;letter-spacing:.8mm;text-transform:uppercase;color:#e30613}
+.tag h1{font-size:8.6mm;font-weight:900;line-height:1;margin-top:.8mm;color:#1d327b;letter-spacing:0}.tag h1 span{color:#1aa3d3}
+.tag .fio{margin-top:2.5mm;height:0;border-top:.4mm dashed #1d327b;opacity:.5}
+.tag .g{position:absolute;left:7mm;right:7mm;top:44mm;bottom:8mm;display:grid;align-content:space-evenly;justify-items:center;gap:1mm}
+.tag .p{display:flex;flex-direction:column;align-items:center;text-align:center}
+.tag .f{border-radius:50%;overflow:hidden;background:#fff;border:.7mm solid #25bbee;outline:.35mm solid #1d327b;outline-offset:.7mm;display:flex;align-items:center;justify-content:center;color:#1d327b;font-weight:800}
+.tag .f img{width:100%;height:100%;object-fit:cover}
+.tag .dia{margin-top:1.8mm;font-weight:900;color:#1d327b;line-height:1}
+.tag .n{font-weight:600;line-height:1.1;margin-top:.4mm;color:#333}
+
+/* ===== MURAL A4 (modelo azul aprovado), desenhado em 1240x1754px ===== */
+.mural-a4{position:relative;overflow:hidden;width:1240px;height:1754px;background:#fff;color:#333;font-family:Inter,sans-serif}
+.mural-a4 .cab{background:#1d327b;padding:44px 70px;display:flex;justify-content:space-between;align-items:center;color:#fff}
+.mural-a4 .cab .logo{height:56px}.mural-a4 .cab .t{font-size:26px;font-weight:600}
+.mural-a4 .var{position:relative;height:74px}
+.mural-a4 .var::before{content:"";position:absolute;top:10px;left:0;right:0;height:3px;background:#1d327b}
+.mural-a4 .var i{position:absolute;top:10px;width:74px;height:66px;background:#25bbee;clip-path:polygon(0 0,100% 0,50% 100%)}
+.mural-a4 .var i::after{content:"";position:absolute;left:8px;right:8px;top:6px;bottom:10px;background:#fff;clip-path:polygon(0 0,100% 0,50% 100%)}
+.mural-a4 .var i:nth-child(3n+2){background:#e30613}.mural-a4 .var i:nth-child(3n){background:#1d327b}
+.mural-a4 .chapeu{position:absolute;right:80px;top:230px}
+.mural-a4 h1{font-size:92px;font-weight:900;color:#00083b;padding:24px 70px 0;line-height:1;letter-spacing:-2px}
+.mural-a4 h1 span{color:#25bbee}
+.mural-a4 .sub{padding:10px 70px 0;font-size:30px;line-height:1.35;color:#1d327b;font-weight:600}
+.mural-a4 .lista{padding:34px 70px 0;display:grid;gap:16px}
+.mural-a4 .it{display:flex;align-items:center;gap:30px;background:#F5F5F5;border-radius:18px;padding:12px 34px}
+.mural-a4 .foto{border-radius:50%;overflow:hidden;background:#e9edf7;border:5px solid #25bbee;display:flex;align-items:center;justify-content:center;color:#1d327b;font-weight:800;flex:none}
+.mural-a4 .foto img{width:100%;height:100%;object-fit:cover}
+.mural-a4 .dia{font-weight:900;color:#1d327b;flex:none}
+.mural-a4 .n{font-weight:800;color:#00083b;line-height:1.1}.mural-a4 .s{color:#555;margin-top:4px}
+.mural-a4 .bolo{position:absolute;left:70px;right:70px;bottom:150px;background:#0005e1;color:#fff;border-radius:18px;padding:26px 40px;font-size:36px;font-weight:700}
+.mural-a4 .bolo small{display:block;font-size:24px;font-weight:500;margin-top:8px;opacity:.9}
+.mural-a4 .rod{position:absolute;bottom:0;left:0;right:0;background:#00083b;color:#fff;padding:30px 70px;font-size:24px;display:flex;justify-content:space-between}
+
+/* ===== CARTÃO DO DIA (WhatsApp) 1080x1080 ===== */
+.cartao{position:relative;overflow:hidden;width:1080px;height:1080px;background:#fff;color:#00083b;font-family:Inter,sans-serif}
+.cartao .cord{position:absolute;top:18px;left:0;right:0;height:3px;background:#1d327b}
+.cartao .band{position:absolute;top:18px;left:30px;right:0;height:80px}
+.cartao .band i{position:absolute;top:0;width:74px;height:68px;background:#25bbee;clip-path:polygon(0 0,100% 0,50% 100%)}
+.cartao .band i::after{content:"";position:absolute;left:8px;right:8px;top:6px;bottom:10px;background:#fff;clip-path:polygon(0 0,100% 0,50% 100%)}
+.cartao .band i:nth-child(3n+2){background:#e30613}.cartao .band i:nth-child(3n){background:#1d327b}
+.cartao .lg{position:absolute;top:112px;left:36px;height:130px}
+.cartao .kk{position:absolute;top:130px;right:60px;display:flex;gap:14px;align-items:center;font-size:30px;font-weight:700;letter-spacing:7px;color:#e30613;text-transform:uppercase}
+.cartao h1{position:absolute;top:232px;left:0;right:0;text-align:center;font-size:104px;font-weight:900;color:#1d327b;line-height:1}
+.cartao h1 span{color:#1aa3d3}
+.cartao .g{position:absolute;top:360px;left:50px;right:50px;bottom:170px;display:grid;align-content:center;justify-items:center;gap:26px}
+.cartao .p{display:flex;flex-direction:column;align-items:center;text-align:center}
+.cartao .f{border-radius:50%;overflow:hidden;border:9px solid #25bbee;outline:4px solid #1d327b;outline-offset:9px;display:flex;align-items:center;justify-content:center;color:#1d327b;font-weight:800;background:#fff}
+.cartao .f img{width:100%;height:100%;object-fit:cover}
+.cartao .n{margin-top:30px;font-weight:800;line-height:1.05}.cartao .s{color:#555;margin-top:6px;font-weight:500}
+.cartao .rod2{position:absolute;left:60px;right:60px;bottom:128px;border-top:3px dashed rgba(29,50,123,.45)}
+.cartao .rod{position:absolute;left:60px;right:60px;bottom:34px;display:flex;justify-content:center;align-items:center;gap:22px;font-size:32px;font-weight:700;line-height:1.25}
+
+/* ===== IMPRESSÃO: só a peça escolhida ===== */
+@page{size:A4;margin:0}
+#area-impressao{display:none}
+@media print{
+  body.imprimindo > *:not(#area-impressao){display:none !important}
+  body.imprimindo #area-impressao{display:block !important}
+  body.imprimindo{background:#fff !important;margin:0}
+  #area-impressao,#area-impressao *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #area-impressao .mural-esc{width:210mm;height:297mm;overflow:hidden;position:relative}
+  #area-impressao .mural-esc .mural-a4{transform:scale(.6401);transform-origin:top left}
+}
+
+.tag h1,.mural-a4 h1,.cartao h1{margin:0}
+.tag h1,.cartao h1{padding:0}
+.mural-a4 .sub{margin:0}
