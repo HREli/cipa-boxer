@@ -334,7 +334,6 @@ function iniciar() {
   $("btn-importar").onclick = importarLista;
   $("btn-fotos").onclick = fotosEmLote;
   $("busca-geral").oninput = renderGeral;
-  $("btn-geral").onclick = async () => { const d = $("bloco-geral"); d.style.display = d.style.display === "none" ? "" : "none"; if (!listaCarregada) await carregarLista(); };
   document.addEventListener("click", async (ev) => {
     const bf = ev.target.closest("[data-foto]"), bn = ev.target.closest("[data-nome]"), ba = ev.target.closest("[data-ativar]"), be = ev.target.closest("[data-editar]");
     if (be) {
@@ -406,6 +405,6 @@ function iniciar() {
     if (arq) { try { aviso("Enviando a foto..."); await salvarFoto(idEd, arq); } catch (e) { msgF = " Mas a foto não foi enviada: " + esc(e.message); } }
     aviso("Dados salvos." + msgF, msgF ? "erro" : "ok"); await carregarLista(); await carregarMes();
   };
-  carregarMes();
+  carregarMes(); carregarLista();
 }
 document.addEventListener("DOMContentLoaded", () => { if (typeof mostrarAvisoConfiguracao === "function") mostrarAvisoConfiguracao(); iniciar(); });

@@ -68,14 +68,13 @@
   <div class="aniv-prev" id="preview"></div>
 
   <h2 class="sec">Base de colaboradores</h2>
-  <div class="aviso-lgpd">Ficam guardados <b>somente nome, dia/mês do aniversário, área e foto</b>. O ano de nascimento, salário e CPF <b>não</b> são enviados: ao importar a planilha, só essas colunas são lidas, aqui no seu computador. A base não aparece em nenhuma tela aberta além desta.</div>
+  <div class="aviso-lgpd">Ficam guardados <b>somente nome, dia/mês do aniversário, área, cargo, data de admissão, M/F e foto</b>. O ano de nascimento, salário e CPF <b>não</b> são enviados: ao importar a planilha, só essas colunas são lidas, aqui no seu computador. A base não aparece em nenhuma tela aberta além desta.</div>
   <div class="aniv-barra">
     <button class="btn btn-primary" id="btn-importar" type="button">📥 Atualizar lista de colaboradores (planilha .xlsx)</button>
     <button class="btn" id="btn-fotos" type="button">🖼️ Enviar fotos em lote</button>
-    <button class="btn" id="btn-geral" type="button">👥 Ver todos</button>
   </div>
   <p class="small text-muted" style="margin:-6px 0 6px;">Fotos em lote: o nome do arquivo identifica a pessoa (ex.: MURILU.jpg, JÉSSICA RAMOS.jpg). Aceita JPG, PNG e HEIC; a foto é recortada em quadrado para o rosto.</p>
-  <div id="bloco-geral" style="display:none;">
+  <div id="bloco-geral">
     <div class="row mb-16" style="gap:10px;flex-wrap:wrap;align-items:flex-end;">
       <div class="field" style="flex:1;min-width:200px;max-width:280px;"><label>Buscar</label><input type="text" id="busca-geral" placeholder="Nome, área ou empresa" /></div>
       <div class="field"><label>Mês do aniversário</label><select id="f-mes"></select></div>
@@ -114,6 +113,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script src="js/supabaseClient.js?v=2026110202"></script>
-<script src="js/aniversarios.js?v=2026121201"></script>
+<script src="js/aniversarios.js?v=2026121204"></script>
 </body>
 </html>
