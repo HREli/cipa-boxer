@@ -324,11 +324,11 @@ async function importarLista() {
 // ---------- Lista geral ----------
 function vincTela() { $("ed-emp-box").style.display = $("ed-vinc").value === "Terceirizado" ? "" : "none"; }
 function renderGeral() {
-  const q = norm($("busca-geral").value), fm = $("f-mes").value, fd = $("f-dia").value, fv = $("f-vinc").value, a1 = $("f-adm1").value, a2 = $("f-adm2").value;
+  const q = norm($("busca-geral").value), fm = $("f-mes").value, fd = $("f-dia").value, fv = $("f-vinc").value, a1 = $("f-adm1").value, a2 = $("f-adm2").value, am = $("f-admmes").value;
   const l = listaGeral.filter((p) =>
     (!q || norm(p.nome + " " + (p.departamento || "") + " " + (p.empresa || "")).includes(q)) &&
     (!fm || p.mes === Number(fm)) && (!fd || p.dia === Number(fd)) && (!fv || p.vinculo === fv) &&
-    (!a1 || (p.admissao && p.admissao >= a1)) && (!a2 || (p.admissao && p.admissao <= a2)));
+    (!am || (p.admissao && Number(p.admissao.slice(5, 7)) === Number(am))) && (!a1 || (p.admissao && p.admissao >= a1)) && (!a2 || (p.admissao && p.admissao <= a2)));
   $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td><div style="display:flex;align-items:center;gap:10px">${avatar(p, 34)}<span>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</span></div></td><td>${esc(p.nome_exibicao)}</td><td>${tratPorId[p.id] === "ela" ? "F" : tratPorId[p.id] === "ele" ? "M" : "—"}</td><td>${p.vinculo === "Terceirizado" ? `Terceirizado${p.empresa ? " · " + esc(p.empresa) : ""}` : "Boxer"}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${dataBR(p.admissao) || "—"}</td><td>${esc(p.departamento || "")}</td><td style="white-space:nowrap"><button class="btn-ic btn-ed" data-editar="${p.id}" title="Editar dados">Editar</button> <button class="btn-ic ${p.ativo ? "btn-des" : ""}" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
   const ativos = listaGeral.filter((p) => p.ativo), ult = ativos.map((p) => p.admissao).filter(Boolean).sort().pop();
   $("cont-geral").textContent = `${l.length} exibidos · ${ativos.length} ativos · ${ativos.filter((p) => !p.tem_foto).length} sem foto · última admissão na lista: ${ult ? dataBR(ult) : "ainda sem datas (importe a planilha)"}`;
@@ -383,10 +383,11 @@ function iniciar() {
       if (error) aviso("Erro: " + esc(error.message), "erro"); else { await carregarMes(); if (listaCarregada) await carregarLista(); }
     }
   });
+  $("f-admmes").innerHTML = '<option value="">Todos</option>' + MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
   const fm = $("f-mes"); fm.innerHTML = '<option value="">Todos</option>' + MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
   $("f-dia").innerHTML = '<option value="">Todos</option>' + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
-  ["f-mes", "f-dia", "f-vinc", "f-adm1", "f-adm2"].forEach((id) => { $(id).onchange = renderGeral; });
-  $("f-limpar").onclick = () => { ["f-mes", "f-dia", "f-vinc", "f-adm1", "f-adm2", "busca-geral"].forEach((id) => { $(id).value = ""; }); renderGeral(); };
+  ["f-mes", "f-dia", "f-vinc", "f-admmes", "f-adm1", "f-adm2"].forEach((id) => { $(id).onchange = renderGeral; });
+  $("f-limpar").onclick = () => { ["f-mes", "f-dia", "f-vinc", "f-admmes", "f-adm1", "f-adm2", "busca-geral"].forEach((id) => { $(id).value = ""; }); renderGeral(); };
   $("ed-vinc").onchange = vincTela;
   $("btn-novo").onclick = async () => {
     if (!listaCarregada) await carregarLista();
