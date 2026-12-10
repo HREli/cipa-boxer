@@ -41,7 +41,11 @@
   .crono-final td.crono-st, .crono-final td.crono-dr { text-align:center; }
   .crono-final tr.crono-linha { cursor:pointer; }
   .crono-final tr.crono-linha:hover td:not(.crono-mes) { background:#f9fafb; }
-  .crono-final tr.crono-1a td { border-top:2px solid #6b7280; }
+  .crono-final tr.crono-1a td { border-top:4px solid #374151; }
+  .btn-ic { background:none; border:1px solid #cfd4da; border-radius:6px; padding:3px 7px; cursor:pointer; font-size:.9rem; }
+  .btn-ic:hover { background:#f3f4f6; }
+  .obrig-s { color:#b91c1c; font-weight:700; font-size:.8rem; margin-left:6px; }
+  .obrig-n { color:#6b7280; font-size:.8rem; margin-left:6px; }
   .crono-final .crono-def { color:#6b7280; }
   .crono-final td.tema-definir, .crono-final td.tema-definir b { color:#b91c1c; }
   .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; margin: 6px 0 12px; }
@@ -89,10 +93,10 @@
   <section id="tab-calendario" class="tab-content"><div id="crono-tabela"></div></section>
 
   <section id="tab-custo" class="tab-content" style="display:none;">
-    <p class="text-muted small" style="margin-top:0;">O custo <b>real</b> é o que de fato foi gasto (preencha na ficha de cada ação). O <b>previsto</b> vem do planejamento. Respeita os filtros acima.</p>
+    <p class="text-muted small" style="margin-top:0;">O custo <b>real</b> é o que de fato foi gasto (preencha na ficha de cada ação). O <b>previsto</b> vem do planejamento. Respeita os filtros acima. Clique num mês para ver as ações; a <b>sobra</b> é o previsto menos o real das ações já realizadas — para remanejar, clique na ação que vai receber o valor e aumente o previsto dela.</p>
     <div class="indicators" id="resumo-custo"></div>
     <div class="panel"><div class="table-wrap"><table>
-      <thead><tr><th>Mês</th><th class="num">Custo real</th><th class="num">Previsto</th><th class="num">Diferença</th><th class="num">Ações</th></tr></thead>
+      <thead><tr><th>Mês</th><th class="num">Custo real</th><th class="num">Previsto</th><th class="num">Sobra / estouro</th><th class="num">Ações</th></tr></thead>
       <tbody id="tabela-custo-mes"></tbody></table></div></div>
     
   </section>
@@ -104,6 +108,6 @@
 <script src="js/supabaseClient.js?v=2026110202"></script>
 <script src="js/cipa-comum.js?v=2026120930"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/endomarketing.js?v=2026121006"></script>
+<script src="js/endomarketing.js?v=2026121008"></script>
 </body>
 </html>
