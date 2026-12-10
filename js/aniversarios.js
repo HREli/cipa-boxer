@@ -262,20 +262,20 @@ async function importarLista() {
     const linhas = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
     const hi = linhas.findIndex((l) => l.some((c) => norm(c) === "nome") && l.some((c) => norm(c).startsWith("data nasc")));
     if (hi < 0) throw new Error('Não achei as colunas "Nome" e "Data Nasc" na planilha.');
-    const cab = linhas[hi].map(norm), iN = cab.indexOf("nome"), iD = cab.findIndex((c) => c.startsWith("data nasc")), iP = cab.indexOf("departamento"), iA = cab.findIndex((c) => /^(data (de )?)?admiss/.test(c));
+    const cab = linhas[hi].map(norm), iN = cab.indexOf("nome"), iD = cab.findIndex((c) => c.startsWith("data nasc")), iP = cab.findIndex((c) => c === "departamento" || c === "area"), iA = cab.findIndex((c) => /^(data (de )?)?admiss/.test(c));
     const dados = [], falhas = [];
     for (const l of linhas.slice(hi + 1)) {
       const nome = String(l[iN] || "").trim(); if (!nome) continue;
       const nasc = lerNascimento(l[iD]);
       if (!nasc || nasc.mes < 1 || nasc.mes > 12) { falhas.push(nome); continue; }
       const adm = iA >= 0 ? lerData(l[iA]) : "";
-      const dep = String(l[iP] || "").trim().replace(/^EXpedição/i, "Expedição");
+      const dep = String(l[iP] || "").trim().replace(/^EXpedição/i, "Expedição").replace(/^Gest[ãa]o de Pessoas$/i, "Recursos Humanos");
       const bonito = nome.toLowerCase().split(" ").map((w) => ["de","da","do","dos","das"].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
       dados.push({ chave: norm(nome), nome: bonito, nome_exibicao: bonito.split(" ")[0], dia: nasc.dia, mes: nasc.mes, departamento: dep, admissao: adm });
     }
     if (!dados.length) throw new Error("Nenhum colaborador lido.");
     const sai = listaCarregada ? listaGeral.filter((p) => p.ativo && p.origem === "planilha" && !dados.some((d) => d.chave === norm(p.nome))).length : 0;
-    if (!confirm(`Atualizar a lista com ${dados.length} colaboradores?\n\nSó nome, dia/mês de nascimento, departamento e data de admissão são enviados (salário, CPF e ano de nascimento ficam no seu computador).\n${sai ? `${sai} pessoa(s) que não estão mais na planilha serão desativadas.` : ""}`)) return;
+    if (!confirm(`Atualizar a lista com ${dados.length} colaboradores?\n\nSó nome, dia/mês de nascimento, área e data de admissão são enviados (salário, CPF e ano de nascimento ficam no seu computador).\n${sai ? `${sai} pessoa(s) que não estão mais na planilha serão desativadas.` : ""}`)) return;
     const { data, error } = await supabaseClient.rpc("endo_aniv_sincronizar_v2", { p_dados: dados });
     if (error) throw new Error(error.message);
     aviso(`Lista atualizada: <b>${data.processados}</b> colaboradores, <b>${data.desativados}</b> desativado(s).${iA < 0 ? "<br><b>Não achei a coluna de admissão</b> (ela deve começar com \"Admissão\" ou \"Data Admissão\")." : ""}${falhas.length ? `<br>Sem data de nascimento válida: ${esc(falhas.join(", "))}` : ""}`, "ok");
