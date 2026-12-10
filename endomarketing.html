@@ -74,8 +74,6 @@
 
   <div class="row mb-16" style="align-items:flex-end;">
     <div class="field" style="min-width:110px;"><label>Ano</label><select id="filtro-ano"></select></div>
-    <div class="field" style="min-width:150px;"><label>Tipo</label>
-      <select id="filtro-cat"><option value="todas">Todos</option><option>Campanha</option><option>Evento</option><option>Holerite</option><option>CIPA</option></select></div>
     <div class="field" style="min-width:150px;"><label>Situação</label>
       <select id="filtro-status"><option value="todas">Todas</option><option>Planejado</option><option>Realizado</option><option>Pendente</option><option>Cancelado</option></select></div>
     <div class="field" style="min-width:140px;"><label>Mês</label><select id="filtro-mes"><option value="todos">Todos os meses</option></select></div>
@@ -84,16 +82,9 @@
     <button id="btn-novo" class="btn btn-primary" style="display:none;">+ Nova ação</button>
   </div>
 
-  <label class="small" style="display:flex;gap:6px;align-items:center;margin:-6px 0 10px;"><input type="checkbox" id="chk-cipa" checked /> Mostrar também os DQS e a SIPAT que já estão no sistema da CIPA (só consulta)</label>
+  <label class="small" style="display:flex;gap:6px;align-items:center;margin:-6px 0 10px;"><input type="checkbox" id="chk-cipa" checked /> Mostrar também os DQS de tema e a SIPAT que já estão no sistema da CIPA (só consulta)</label>
 
   <div class="indicators" id="resumo-endo"></div>
-  <div class="legenda">
-    <span><i style="background:#c8102e"></i>Campanha</span>
-    <span><i style="background:#272626"></i>Evento / data comemorativa</span>
-    <span><i style="background:#9ca3af"></i>Frase no holerite</span>
-    <span><i style="background:#15803d"></i>CIPA (DQS, SIPAT)</span>
-    <span style="color:#b91c1c;font-weight:700;">Vermelho = DQS com tema a definir</span>
-  </div>
 
   <section id="tab-calendario" class="tab-content"><div id="crono-tabela"></div></section>
 
@@ -103,9 +94,7 @@
     <div class="panel"><div class="table-wrap"><table>
       <thead><tr><th>Mês</th><th class="num">Custo real</th><th class="num">Previsto</th><th class="num">Diferença</th><th class="num">Ações</th></tr></thead>
       <tbody id="tabela-custo-mes"></tbody></table></div></div>
-    <div class="panel" style="margin-top:14px;"><div class="table-wrap"><table>
-      <thead><tr><th>Tipo</th><th class="num">Custo real</th><th class="num">Previsto</th><th class="num">Diferença</th><th class="num">Ações</th></tr></thead>
-      <tbody id="tabela-custo-cat"></tbody></table></div></div>
+    
   </section>
 
 
@@ -115,6 +104,6 @@
 <script src="js/supabaseClient.js?v=2026110202"></script>
 <script src="js/cipa-comum.js?v=2026120930"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/endomarketing.js?v=2026121003"></script>
+<script src="js/endomarketing.js?v=2026121006"></script>
 </body>
 </html>

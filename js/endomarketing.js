@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       $("tab-custo").style.display = abaAtual === "custo" ? "block" : "none";
     })
   );
-  ["filtro-ano", "filtro-cat", "filtro-status", "filtro-mes", "filtro-resp", "chk-cipa"].forEach((id) => $(id).addEventListener("change", () => { if (id === "filtro-ano") carregar(); else render(); }));
+  ["filtro-ano", "filtro-status", "filtro-mes", "filtro-resp", "chk-cipa"].forEach((id) => $(id).addEventListener("change", () => { if (id === "filtro-ano") carregar(); else render(); }));
   $("busca").addEventListener("input", render);
   if (acesso.editor) {
     $("btn-novo").style.display = "";
@@ -96,20 +96,13 @@ async function carregar(primeira) {
   const ano = Number($("filtro-ano").value);
   const [ea, dq, sp] = await Promise.all([
     supabaseClient.from("endo_acoes").select("*").eq("ano", ano).order("id"),
-    supabaseClient.from("cipa_dqs").select("id,acao,data_prevista,status,responsavel,significado").eq("ano", ano),
+    Promise.resolve({ data: [] }),
     supabaseClient.from("cipa_sipat").select("id,ano,tema,atividades:cipa_sipat_atividades(id,data,titulo,responsavel,status)"),
   ]);
   [ea, dq, sp].forEach((r) => r.error && console.error(r.error));
-  acoes = (ea.data || []).map(deAcao);
+  // DQS não entra nesta tela (fica no painel de DQS da CIPA)
+  acoes = (ea.data || []).map(deAcao).filter((x) => !/^di[áa]logo de seguran/i.test(x.nome) && !/^dqs\b/i.test(x.nome));
   itensCipa = [];
-  (dq.data || []).forEach((d) => {
-    if (!d.data_prevista) return;
-    itensCipa.push({
-      origem: "cipa", id: "dqs-" + d.id, nome: "DQS · " + d.acao, categoria: "CIPA", data: d.data_prevista, mes: Number(d.data_prevista.slice(5, 7)),
-      status: statusNorm(d.status), responsavel: "CIPA", custo: null, custoReal: null, tema: "", descricao: d.significado || "", link: "dqs.html?dqs=" + d.id,
-      jaNoEndo: false,
-    });
-  });
   (sp.data || []).forEach((s) =>
     (s.atividades || []).forEach((a) => {
       if (!a.data || Number(a.data.slice(0, 4)) !== ano) return;
@@ -130,8 +123,7 @@ async function carregar(primeira) {
 function listaFiltrada(ignorarCard) {
   let l = [...acoes];
   if ($("chk-cipa").checked) l = l.concat(itensCipa.filter((x) => !x.jaNoEndo));
-  const cat = $("filtro-cat").value, st = $("filtro-status").value, mes = $("filtro-mes").value, rp = $("filtro-resp").value, q = $("busca").value.trim().toLowerCase();
-  if (cat !== "todas") l = l.filter((x) => x.categoria === cat);
+  const st = $("filtro-status").value, mes = $("filtro-mes").value, rp = $("filtro-resp").value, q = $("busca").value.trim().toLowerCase();
   if (st !== "todas") l = l.filter((x) => statusExibido(x) === st);
   if (mes !== "todos") l = l.filter((x) => String(x.mes) === String(Number(mes)));
   if (rp !== "todos") l = l.filter((x) => x.responsavel === rp);
@@ -188,7 +180,7 @@ function tipoRotulo(x) {
   if (x.categoria === "Campanha") return "📣 Campanha";
   if (x.categoria === "Evento") return "🎉 Evento / data comemorativa";
   if (x.categoria === "Holerite") return "🧾 Frase no holerite";
-  return /sipat/i.test(x.nome) ? "🦺 SIPAT" : "💬 DQS";
+  return "🦺 SIPAT";
 }
 // Mesmo layout do Cronograma geral da CIPA: mês à esquerda, uma linha por ação
 function renderCronograma() {
@@ -206,13 +198,12 @@ function renderCronograma() {
       return `<tr class="crono-linha${k === 0 ? " crono-1a" : ""}" data-id="${escHtml(x.id)}" data-o="${x.origem}" title="Abrir">
         ${k === 0 ? `<td class="crono-mes" rowspan="${porMes[m].length}">${m ? SIGLA_MES[m - 1] : "—"}</td>` : ""}
         <td class="crono-dr">${x.data ? formatarDataBR(x.data).slice(0, 5) : '<span class="text-muted">-</span>'}</td>
-        <td>${tipoRotulo(x)}</td>
         <td class="${x.temaDefinir ? "tema-definir" : ""}"><b>${escHtml(x.nome)}</b>${sub ? ` <span class="crono-def">· ${escHtml(sub)}</span>` : ""}</td>
         <td>${escHtml(x.responsavel || "")}</td>
         <td class="num">${real}</td><td class="num">${prev}</td>
         <td class="crono-st"><span class="st-b st-b-${SITU_CLASSE[s]}">${s}</span></td></tr>`;
     }).join("")).join("");
-  tab.innerHTML = `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:70px;">Mês</th><th style="width:70px;">Data</th><th style="width:190px;">Tipo</th><th>Ação</th><th style="width:110px;">Quem executa</th><th style="width:110px;">Custo real</th><th style="width:110px;">Previsto</th><th style="width:110px;">Status</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  tab.innerHTML = `<div class="table-wrap"><table class="crono-final"><thead><tr><th style="width:70px;">Mês</th><th style="width:70px;">Data</th><th>Ação</th><th style="width:110px;">Quem executa</th><th style="width:110px;">Custo real</th><th style="width:110px;">Previsto</th><th style="width:110px;">Status</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
   tab.querySelectorAll("tr.crono-linha").forEach((tr) => tr.addEventListener("click", () => abrirItem(tr.dataset.id, tr.dataset.o)));
 }
 function abrirItem(id, origem) {
@@ -241,7 +232,6 @@ function renderCusto() {
     `<div class="indicator-card total"><div class="value">${l.filter((x) => x.custo == null && x.custoPendente).length}</div><div class="label">Custo a definir</div></div>`;
   const linha = (rot, arr) => `<tr><td><b>${rot}</b></td><td class="num"><span class="real">${moeda(soma(arr, (x) => x.custoReal))}</span></td><td class="num"><span class="prev">${moeda(soma(arr, (x) => x.custo))}</span></td><td class="num">${difHtml(soma(arr, (x) => x.custoReal), soma(arr, (x) => x.custo))}</td><td class="num">${arr.length}</td></tr>`;
   $("tabela-custo-mes").innerHTML = NOMES_MES.map((n, i) => ({ n, arr: l.filter((x) => x.mes === i + 1) })).filter((m) => m.arr.length).map((m) => linha(m.n, m.arr)).join("") + (l.some((x) => !x.mes) ? linha("Sem data", l.filter((x) => !x.mes)) : "");
-  $("tabela-custo-cat").innerHTML = CATEGORIAS.map((c) => ({ c, arr: l.filter((x) => x.categoria === c) })).filter((m) => m.arr.length).map((m) => linha(m.c, m.arr)).join("");
 }
 
 // ---------- ficha ----------
@@ -276,7 +266,6 @@ function abrirFicha(id, copiaDe) {
     copiaDe ? "Duplicar ação (confira a data)" : novo ? "Nova ação de endomarketing" : escHtml(r.nome),
     `<div class="form-grid">
       ${campo("e-nome", "Ação *", r.nome)}
-      ${selecao("e-cat", "Tipo", CATEGORIAS, r.categoria)}
       ${campo("e-data", "Quando", r.data, { tipo: "date", cheio: false })}
       ${selecao("e-status", "Situação", STATUS, r.status)}
       <div class="field"><label>Quem executa</label>${acesso.editor ? `<input type="text" id="e-resp" value="${escHtml(r.responsavel)}" list="lista-exec" /><datalist id="lista-exec">${EXECUTORES.map((x) => `<option value="${escHtml(x)}">`).join("")}</datalist>` : `<div class="campo-leitura">${escHtml(r.responsavel)}</div>`}</div>
@@ -322,7 +311,7 @@ function abrirFicha(id, copiaDe) {
       mes: data ? Number(data.slice(5, 7)) : 0,
       data: data || null,
       nome,
-      categoria: ler(modal, "e-cat"),
+      categoria: base ? base.categoria : "Campanha",
       status: statusGravar(st),
       responsavel: ler(modal, "e-resp"),
       tema: ler(modal, "e-tema") || null,
@@ -333,7 +322,7 @@ function abrirFicha(id, copiaDe) {
       custoPrevisto: custoTxt === "" ? null : Number(custoTxt),
       custoReal: ler(modal, "e-custo-real") === "" ? null : Number(ler(modal, "e-custo-real")),
       custoPendente: modal.querySelector("#e-custo-def").checked,
-      cipa: ler(modal, "e-cat") === "CIPA" || (base ? !!base.cipa : false),
+      cipa: base ? !!base.cipa : false,
     };
     Object.keys(dados).forEach((k) => dados[k] === null && delete dados[k]);
     const linha = { ano: anoGravar, dados, atualizado_em: new Date().toISOString() };
