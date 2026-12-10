@@ -208,8 +208,12 @@ async function salvarFoto(id, file) {
 
 function escolherArquivos(accept, multiple) {
   return new Promise((res) => {
-    const i = document.createElement("input"); i.type = "file"; i.accept = accept; i.multiple = !!multiple;
-    i.onchange = () => res(Array.from(i.files || [])); i.click();
+    const i = document.createElement("input"); i.type = "file"; i.accept = accept; i.multiple = !!multiple; i.style.display = "none";
+    document.body.appendChild(i);
+    const fim = (v) => { res(v); setTimeout(() => i.remove(), 0); };
+    i.onchange = () => fim(Array.from(i.files || []));
+    i.addEventListener("cancel", () => fim([]));
+    i.click();
   });
 }
 
@@ -339,6 +343,7 @@ function iniciar() {
     }
     if (bf) {
       const [f] = await escolherArquivos("image/*,.heic,.heif", false); if (!f) return;
+      aviso(`Enviando a foto ${esc(f.name)}...`);
       try { await salvarFoto(bf.dataset.foto, f); aviso("Foto salva.", "ok"); await carregarMes(); if (listaCarregada) await carregarLista(); } catch (e) { aviso("Erro na foto: " + esc(e.message), "erro"); }
     }
     if (bn) {
