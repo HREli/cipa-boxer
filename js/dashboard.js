@@ -109,20 +109,28 @@ async function montarResumoAcoes(g, hoje) {
   const sit = (feito, cancelado, data) => (cancelado ? "c" : feito ? "r" : data && data < hoje ? "p" : "a");
   if (!g) { box.innerHTML = ""; return; }
   const [dq, vc, vs, ev, sp] = await Promise.all([
-    supabaseClient.from("cipa_dqs").select("acao,significado,data_prevista,status,classificacao").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
-    supabaseClient.from("cipa_vacinacao").select("tema,data_prevista,status,classificacao").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
-    supabaseClient.from("cipa_vacinacao").select("tema,status,classificacao").is("data_prevista", null),
-    supabaseClient.from("cipa_eventos").select("titulo,significado,categoria,data_inicio,data_fim,situacao,classificacao,custo_previsto,custo_real").gte("data_inicio", g.inicio).lte("data_inicio", g.fim),
-    supabaseClient.from("cipa_sipat").select("id,atividades:cipa_sipat_atividades(data,status)").eq("gestao_id", g.id),
+    supabaseClient.from("cipa_dqs").select("acao,significado,data_prevista,status,classificacao,base_legal").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
+    supabaseClient.from("cipa_vacinacao").select("tema,data_prevista,status,classificacao,base_legal").gte("data_prevista", g.inicio).lte("data_prevista", g.fim),
+    supabaseClient.from("cipa_vacinacao").select("tema,status,classificacao,base_legal").is("data_prevista", null),
+    supabaseClient.from("cipa_eventos").select("titulo,significado,categoria,data_inicio,data_fim,situacao,classificacao,custo_previsto,custo_real,base_legal").gte("data_inicio", g.inicio).lte("data_inicio", g.fim),
+    supabaseClient.from("cipa_sipat").select("id,atividades:cipa_sipat_atividades(data,status,titulo)").eq("gestao_id", g.id),
   ]);
-  const sipat = (sp.data || []).flatMap((x) => x.atividades || []).map((a) => ({ s: sit(a.status === "Realizada", a.status === "Cancelada", a.data), o: false }));
+  const sipat = (sp.data || []).flatMap((x) => x.atividades || []).map((a) => ({ s: sit(a.status === "Realizada", a.status === "Cancelada", a.data), o: true, t: "SIPAT · " + (a.titulo || ""), d: a.data, k: "SIPAT", l: "sipat.html", b: 'NR-5, item 5.3.1, alínea "i" (SIPAT)' }));
   const obrig = (c, texto, padrao) => (c ? c === "Obrigatória" : padrao ?? classifPorTexto(texto) === "Obrigatória");
-  const dqs = (dq.data || []).map((d) => ({ s: sit(d.status === "Realizado", d.status === "Cancelado", d.data_prevista), o: obrig(d.classificacao, d.acao + " " + (d.significado || "")) }));
+  const dqs = (dq.data || []).map((d) => ({ s: sit(d.status === "Realizado", d.status === "Cancelado", d.data_prevista), o: obrig(d.classificacao, d.acao + " " + (d.significado || "")), t: d.acao, d: d.data_prevista, k: "DQS", l: "dqs.html", b: d.base_legal }));
   const camp = [
-    ...(vc.data || []).map((v) => ({ s: sit(v.status === "Realizado", v.status === "Cancelado", v.data_prevista), o: obrig(v.classificacao, "", true) })),
-    ...(vs.data || []).filter((v) => !/extraordin/i.test(v.tema)).map((v) => ({ s: sit(v.status === "Realizado", v.status === "Cancelado", null), o: obrig(v.classificacao, "", true) })),
-    ...(ev.data || []).filter((e) => e.categoria === "Campanha").map((e) => ({ s: sit(e.situacao === "Realizada", e.situacao === "Cancelada", e.data_fim || e.data_inicio), o: obrig(e.classificacao, e.titulo + " " + (e.significado || "")) })),
+    ...(vc.data || []).map((v) => ({ s: sit(v.status === "Realizado", v.status === "Cancelado", v.data_prevista), o: obrig(v.classificacao, "", true), t: "Vacinação · " + v.tema, d: v.data_prevista, k: "Vacinação", l: "calendario.html?aba=eventos", b: v.base_legal })),
+    ...(vs.data || []).filter((v) => !/extraordin/i.test(v.tema)).map((v) => ({ s: sit(v.status === "Realizado", v.status === "Cancelado", null), o: obrig(v.classificacao, "", true), t: "Vacinação · " + v.tema, d: null, k: "Vacinação", l: "calendario.html?aba=eventos", b: v.base_legal })),
+    ...(ev.data || []).filter((e) => e.categoria === "Campanha").map((e) => ({ s: sit(e.situacao === "Realizada", e.situacao === "Cancelada", e.data_fim || e.data_inicio), o: obrig(e.classificacao, e.titulo + " " + (e.significado || "")), t: e.titulo, d: e.data_inicio, k: "Campanha", l: "calendario.html?aba=eventos", b: e.base_legal })),
   ];
+  // Lista das ações obrigatórias por lei
+  const lista = [...dqs, ...camp, ...sipat].filter((x) => x.o && x.s !== "c").sort((a, b) => (a.d || "9999").localeCompare(b.d || "9999"));
+  const nomeSit = { r: ["Realizado", "#15803d"], p: ["Pendente", "#b91c1c"], a: ["Planejado", "#6b7280"] };
+  const feitas = lista.filter((x) => x.s === "r").length, pend = lista.filter((x) => x.s === "p").length;
+  const el = document.getElementById("obrig-lista");
+  if (el) el.innerHTML = lista.length
+    ? `<p class="small text-muted" style="margin:0 0 10px;"><b>${feitas}</b> de <b>${lista.length}</b> realizadas · <b style="color:#b91c1c;">${pend}</b> pendente(s)</p><div class="table-wrap"><table><thead><tr><th>Data</th><th>Ação</th><th>Tipo</th><th>Base legal</th><th>Situação</th></tr></thead><tbody>${lista.map((x) => `<tr style="cursor:pointer;" onclick="location.href='${x.l}'"><td>${x.d ? formatarDataBR(x.d) : "-"}</td><td><b>${escHtml(x.t)}</b></td><td>${x.k}</td><td class="small">${baseLegalHtml(x.b || BASE_LEGAL_PADRAO)}</td><td><b style="color:${nomeSit[x.s][1]};">${nomeSit[x.s][0]}</b></td></tr>`).join("")}</tbody></table></div>`
+    : '<div class="empty-state">Nenhuma ação obrigatória nesta gestão.</div>';
   const conta = (l) => {
     const v = l.filter((x) => x.s !== "c");
     return { t: v.length, r: v.filter((x) => x.s === "r").length, p: v.filter((x) => x.s === "p").length, o: v.filter((x) => x.o).length };

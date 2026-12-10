@@ -41,6 +41,7 @@ function deAcao(r) {
     nome: d.nome || "(sem nome)",
     categoria: CATEGORIAS.includes(d.categoria) ? d.categoria : "Campanha",
     data: d.data || "",
+    dataReal: d.dataRealizada || "",
     mes: d.mes || (d.data ? Number(d.data.slice(5, 7)) : 0),
     status: statusNorm(d.status),
     responsavel: d.responsavel || "",
@@ -161,12 +162,10 @@ function render() {
   const k = (cls, id, v, rot, on) => `<div class="indicator-card ${cls} clicavel kpi ${on ? "aberto" : ""}" data-f="${id}"><div class="value">${v}</div><div class="label">${rot}</div></div>`;
   $("resumo-endo").innerHTML =
     k("total", "todas", todos.length, "Ações no ano", st === "todas" && !filtroCard) +
-    k("concluida", "Realizado", cont("Realizado"), "Realizadas", st === "Realizado") +
     k("andamento", "Planejado", cont("Planejado"), "Planejadas", st === "Planejado") +
+    k("concluida", "Realizado", cont("Realizado"), "Realizadas", st === "Realizado") +
     k("atrasada", "Pendente", cont("Pendente"), "Pendentes", st === "Pendente") +
-    k("total", "custo", moeda(custoReal), "Custo real", false) +
-    k("total", "custo", `<span class="prev" style="font-size:1.15rem;">${moeda(custoPrev)}</span>`, "Custo previsto", false) +
-    k("total", "semcusto", semCusto, "Custo a definir", filtroCard === "semcusto");
+    k("total", "custo", moeda(custoReal), "Custo real", false);
   $("resumo-endo").querySelectorAll(".kpi").forEach((c) =>
     c.addEventListener("click", () => {
       const f = c.dataset.f;
@@ -305,14 +304,15 @@ function abrirFicha(id, copiaDe) {
   const novo = !id;
   const ano = Number($("filtro-ano").value);
   const r = base
-    ? { ...base, status: copiaDe ? "Planejado" : base.status, data: copiaDe ? "" : base.data, custoReal: copiaDe ? null : base.custoReal }
+    ? { ...base, status: copiaDe ? "Planejado" : base.status, data: copiaDe ? "" : base.data, dataReal: copiaDe ? "" : base.dataReal, custoReal: copiaDe ? null : base.custoReal }
     : { nome: "", categoria: "Campanha", data: "", status: "Planejado", responsavel: "RH / DP", custo: null, tema: "", descricao: "", link: "", fornecedor: "", obs: "", custoPendente: false };
   const modal = abrirModalHtml(
     copiaDe ? "Duplicar ação (confira a data)" : novo ? "Nova ação de endomarketing" : escHtml(r.nome),
     `<div class="form-grid">
       ${campo("e-nome", "Ação *", r.nome, { longo: true, linhas: 2, cheio: false })}
       ${campo("e-sig", "Significado", r.significado, { longo: true, linhas: 2, cheio: false })}
-      ${campo("e-data", "Quando", r.data, { tipo: "date", cheio: false })}
+      ${campo("e-data", "Data planejada", r.data, { tipo: "date", cheio: false })}
+      ${campo("e-data-real", "Data realizada", r.dataReal, { tipo: "date", cheio: false })}
       ${selecao("e-status", "Situação", STATUS, r.status)}
       <div class="field"><label>Quem executa</label>${acesso.editor ? `<input type="text" id="e-resp" value="${escHtml(r.responsavel)}" list="lista-exec" /><datalist id="lista-exec">${EXECUTORES.map((x) => `<option value="${escHtml(x)}">`).join("")}</datalist>` : `<div class="campo-leitura">${escHtml(r.responsavel)}</div>`}</div>
       ${campo("e-custo", "Custo previsto (R$)", r.custo, { tipo: "number", cheio: false })}
@@ -343,6 +343,7 @@ function abrirFicha(id, copiaDe) {
       ano: anoGravar,
       mes: data ? Number(data.slice(5, 7)) : 0,
       data: data || null,
+      dataRealizada: ler(modal, "e-data-real") || null,
       nome,
       categoria: base ? base.categoria : "Campanha",
       status: statusGravar(st),
