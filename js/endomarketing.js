@@ -98,18 +98,37 @@ async function carregar(primeira) {
   const ano = Number($("filtro-ano").value);
   const [ea, dq, sp] = await Promise.all([
     supabaseClient.from("endo_acoes").select("*").eq("ano", ano).order("id"),
-    supabaseClient.from("cipa_dqs").select("id,acao,significado,classificacao,base_legal,data_prevista,status").eq("ano", ano),
-    supabaseClient.from("cipa_sipat").select("id,ano,tema,atividades:cipa_sipat_atividades(id,data,titulo,responsavel,status)"),
+    supabaseClient.rpc("endo_dqs", { p_ano: ano }),
+    supabaseClient.rpc("endo_sipat"),
   ]);
   [ea, dq, sp].forEach((r) => r.error && console.error(r.error));
+  // SIPAT chega como lista plana: agrupa por SIPAT
+  const sipats = {};
+  (sp.data || []).forEach((r) => {
+    const g = (sipats[r.sipat_id] = sipats[r.sipat_id] || { id: r.sipat_id, ano: r.ano, tema: r.tema, atividades: [] });
+    g.atividades.push({ id: r.atividade_id, data: r.data, titulo: r.titulo, responsavel: r.responsavel, status: r.status });
+  });
+  sp.data = Object.values(sipats);
   // Os DQS sem tema (cadastrados aqui) não entram; os DQS de tema vêm do sistema da CIPA, logo abaixo
   acoes = (ea.data || []).map(deAcao).filter((x) => !/^di[áa]logo de seguran/i.test(x.nome) && !/^dqs\b/i.test(x.nome));
   itensCipa = [];
+  // Obrigatória por tema: toda ação que leva o título de um tema obrigatório (DQS da CIPA) também é identificada como obrigatória
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  const temasObrig = (dq.data || [])
+    .filter((d) => (d.classificacao ? d.classificacao === "Obrigatória" : classifPorTexto((d.acao || "") + " " + (d.significado || "")) === "Obrigatória"))
+    .map((d) => ({ t: norm(d.acao), b: d.base_legal || "" }))
+    .filter((x) => x.t);
+  acoes.forEach((a) => {
+    const tema = norm(String(a.nome).split(" — ")[0]);
+    if (!tema) return;
+    const m = temasObrig.find((x) => x.t === tema || tema.startsWith(x.t) || x.t.startsWith(tema));
+    if (m) { a.obrig = "Obrigatória"; a.baseLegal = m.b; }
+  });
   // Significado do tema: vem do DQS da CIPA na mesma data, quando a ação ainda não tem o seu
   acoes.forEach((a) => {
-    if (a.significado || a.categoria !== "Campanha") return;
+    if (a.categoria !== "Campanha") return;
     const q = (dq.data || []).find((d) => d.data_prevista === a.data && d.significado);
-    if (q) a.significado = q.significado;
+    if (q) { a.significado = q.significado; a.significadoDqs = true; }
   });
   // DQS de tema: só os que caem no dia de uma campanha de endomarketing (vêm do sistema da CIPA, sempre atualizados)
   const diasCampanha = new Set(acoes.filter((a) => a.categoria === "Campanha").map((a) => a.data));
@@ -131,6 +150,23 @@ async function carregar(primeira) {
       });
     })
   );
+  // Selo por tema: "2 de 7 realizadas" na primeira linha de cada tema (conta ações do RH + o DQS do tema; cancelada não conta)
+  const nt = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  const dqsTemasNorm = (dq.data || []).map((d) => nt(d.acao)).filter(Boolean);
+  const chave = (nome) => {
+    const t = nt(String(nome).split(" — ")[0]);
+    return dqsTemasNorm.find((q) => t === q || t.startsWith(q) || q.startsWith(t)) || t;
+  };
+  const grupos = {};
+  [...acoes, ...itensCipa.filter((x) => x.id.startsWith("dqs-"))].forEach((x) => {
+    x.selo = "";
+    if (x.status === "Cancelado" || !String(x.nome).includes(" — ")) return;
+    (grupos[chave(x.nome)] = grupos[chave(x.nome)] || []).push(x);
+  });
+  Object.values(grupos).forEach((g) => {
+    g.sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999") || (a.origem === "cipa" ? 0 : 1) - (b.origem === "cipa" ? 0 : 1) || a.nome.localeCompare(b.nome));
+    if (g.length > 1) g[0].selo = `${g.filter((x) => x.status === "Realizado").length} de ${g.length} realizadas`;
+  });
   const resp = [...new Set([...acoes, ...itensCipa].map((x) => x.responsavel).filter(Boolean))].sort();
   const sel = $("filtro-resp"), atual = sel.value || "todos";
   sel.innerHTML = '<option value="todos">Todos</option>' + resp.map((r) => `<option ${r === atual ? "selected" : ""}>${escHtml(r)}</option>`).join("");
@@ -219,7 +255,7 @@ function renderCronograma() {
       return `<tr class="crono-linha${k === 0 ? " crono-1a" : ""}" data-id="${escHtml(x.id)}" data-o="${x.origem}" title="Abrir">
         ${k === 0 ? `<td class="crono-mes" rowspan="${porMes[m].length}">${m ? SIGLA_MES[m - 1] : "—"}</td>` : ""}
         <td class="crono-dr">${x.data ? formatarDataBR(x.data).slice(0, 5) : '<span class="text-muted">-</span>'}</td>
-        <td class="${x.temaDefinir ? "tema-definir" : ""}"><b>${escHtml(x.nome)}</b>${sub ? ` <span class="crono-def">· ${escHtml(sub)}</span>` : ""}${obrig}${legal}</td>
+        <td class="${x.temaDefinir ? "tema-definir" : ""}"><b>${escHtml(x.nome)}</b>${x.selo ? `<span class="selo-tema" title="Ações planejadas deste tema">${x.selo}</span>` : ""}${sub ? ` <span class="crono-def">· ${escHtml(sub)}</span>` : ""}${obrig}${legal}</td>
         <td>${escHtml(x.responsavel || "")}</td>
         <td class="crono-st"><span class="st-b st-b-${SITU_CLASSE[s]}">${s}</span></td>
         ${acesso.editor ? `<td class="crono-dr" style="white-space:nowrap;">${x.origem === "endo" ? `<button class="btn-ic" data-a="dup" title="Duplicar">📄</button> <button class="btn-ic" data-a="del" title="Excluir" style="color:#b91c1c;">🗑️</button>` : ""}</td>` : ""}</tr>`;
@@ -309,7 +345,7 @@ function abrirFicha(id, copiaDe) {
     copiaDe ? "Duplicar ação (confira a data)" : novo ? "Nova ação de endomarketing" : escHtml(r.nome),
     `<div class="form-grid">
       ${campo("e-nome", "Ação *", r.nome, { longo: true, linhas: 2, cheio: false })}
-      ${campo("e-sig", "Significado", r.significado, { longo: true, linhas: 2, cheio: false })}
+      ${r.significadoDqs ? `<div class="field"><label>Significado <span class="small text-muted">(do DQS da CIPA, só leitura)</span></label><div class="campo-leitura">${escHtml(r.significado)}</div></div>` : campo("e-sig", "Significado", r.significado, { longo: true, linhas: 2, cheio: false })}
       ${campo("e-data", "Data planejada", r.data, { tipo: "date", cheio: false })}
       ${campo("e-data-real", "Data realizada", r.dataReal, { tipo: "date", cheio: false })}
       ${selecao("e-status", "Situação", STATUS, r.status)}
@@ -349,7 +385,7 @@ function abrirFicha(id, copiaDe) {
       responsavel: ler(modal, "e-resp"),
       tema: ler(modal, "e-tema") || null,
       descricao: ler(modal, "e-desc") || null,
-      significado: ler(modal, "e-sig") || null,
+      significado: r.significadoDqs ? (base && base.raw ? base.raw.significado || null : null) : ler(modal, "e-sig") || null,
       fornecedor: ler(modal, "e-forn") || null,
       link: ler(modal, "e-link") || null,
       observacoes: ler(modal, "e-obs") || null,

@@ -57,6 +57,7 @@
   .indicator-card.clicavel.aberto, .indicator-card.aberto { border-color:var(--endo) !important; outline:2px solid var(--endo) !important; box-shadow:0 0 0 2px rgba(109,40,217,.15) !important; }
   .crono-final thead th { border-bottom-color:var(--endo) !important; }
   .crono-final tr.crono-1a td { border-top-color:var(--endo) !important; }
+  .selo-tema { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:#ede9fe; color:#5b21b6; font-size:.74rem; font-weight:700; white-space:nowrap; }
   .obrig-s { color:#b91c1c; font-weight:700; font-size:.8rem; margin-left:6px; }
   .obrig-n { color:#6b7280; font-size:.8rem; margin-left:6px; }
   .crono-final .crono-def { color:#6b7280; }
@@ -104,7 +105,7 @@
   <section id="tab-calendario" class="tab-content"><div id="crono-tabela"></div></section>
 
   <section id="tab-custo" class="tab-content" style="display:none;">
-    <p class="text-muted small" style="margin-top:0;">O custo <b>real</b> é o que de fato foi gasto (preencha na ficha de cada ação). O <b>previsto</b> vem do planejamento. Respeita os filtros acima. Clique num mês para ver as ações; a <b>sobra</b> é o previsto menos o real das ações já realizadas — para remanejar, clique na ação que vai receber o valor e aumente o previsto dela.</p>
+    <p class="text-muted small" style="margin-top:0;">O custo <b>real</b> é o que foi gasto de fato e deve ser preenchido na ficha de cada ação. O <b>previsto</b> vem do planejamento. A diferença mostra o que <b>sobrou</b> do planejado (verde) e o que <b>estourou</b> (vermelho) nas ações já realizadas. Respeita os filtros acima. Clique num mês para ver as ações dele.</p>
     <div class="indicators" id="resumo-custo"></div>
     <div class="panel"><div class="table-wrap"><table>
       <thead><tr><th>Mês</th><th class="num">Custo real</th><th class="num">Previsto</th><th class="num">Sobra / estouro</th><th class="num">Ações</th></tr></thead>
@@ -118,7 +119,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/supabaseClient.js?v=2026110202"></script>
 <script src="js/cipa-comum.js?v=2026120930"></script>
-<script src="js/acesso.js?v=2026112601"></script>
-<script src="js/endomarketing.js?v=2026121019"></script>
+<script>
+  // Endomarketing: acesso aberto a quem tem o link (sem login). Quem abre a página pode consultar e editar.
+  const acesso = { editor: true, admin: false, logado: true, nome: "", nomeVisual: "" };
+</script>
+<script src="js/endomarketing.js?v=2026121023"></script>
 </body>
 </html>
