@@ -20,6 +20,8 @@ let listaCarregada = false;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = (n) => String(n).padStart(2, "0");
+const rotulo = (p) => p.vinculo === "Terceirizado" ? (p.empresa ? `${p.empresa} · Terceirizado(a)` : "Terceirizado(a)") : (p.departamento || "");
+const dataBR = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 function aviso(msg, tipo) {
   const el = $("aviso-aniv");
@@ -84,7 +86,7 @@ function htmlMural(pessoas, mes, ano) {
   const ph = duas ? g[0] : 124, fn = duas ? g[1] : 46, fd = duas ? g[2] : 62, fs = duas ? g[3] : 28, dw = duas ? 100 : 130;
   const b = dataBolo(ano, mes);
   const nota = b.antecipado ? `Como o dia 18 cai ${b.original === "sexta-feira" ? "numa" : "num"} ${b.original}, antecipamos a data. Venha celebrar com a gente!` : "Venha celebrar com a gente!";
-  const itens = pessoas.map((p) => `<div class="it" style="gap:${duas ? 18 : 30}px;padding:${duas ? 8 : 12}px ${duas ? 20 : 34}px"><div class="dia" style="font-size:${fd}px;width:${dw}px">${pad(p.dia)}</div><div class="foto" style="width:${ph}px;height:${ph}px;font-size:${Math.round(ph / 2.7)}px">${fotoHtml(p)}</div><div><div class="n" style="font-size:${fn}px">${esc(p.exib)}</div><div class="s" style="font-size:${fs}px">${esc(p.departamento || "")}</div></div></div>`).join("");
+  const itens = pessoas.map((p) => `<div class="it" style="gap:${duas ? 18 : 30}px;padding:${duas ? 8 : 12}px ${duas ? 20 : 34}px"><div class="dia" style="font-size:${fd}px;width:${dw}px">${pad(p.dia)}</div><div class="foto" style="width:${ph}px;height:${ph}px;font-size:${Math.round(ph / 2.7)}px">${fotoHtml(p)}</div><div><div class="n" style="font-size:${fn}px">${esc(p.exib)}</div><div class="s" style="font-size:${fs}px">${esc(rotulo(p))}</div></div></div>`).join("");
   const rows = duas ? Math.ceil(n / 2) : n;
   return `<div class="mural-a4"><div class="cab"><img class="logo" src="${LOGO_BRANCO}" alt="Boxer"><span class="t">Mural oficial · Recursos Humanos</span></div>
     <div class="var">${varal(12, 104, 20)}</div><div class="chapeu">${SVG_CHAPEU(92)}</div>
@@ -99,7 +101,7 @@ function htmlMural(pessoas, mes, ano) {
 function htmlCartao(pessoas, dia, mes) {
   const n = pessoas.length, cols = n <= 3 ? n : n === 4 ? 2 : 3;
   const ph = { 1: 430, 2: 340, 3: 290 }[n] || (n <= 4 ? 250 : 200), fs = { 1: 64, 2: 54, 3: 48 }[n] || (n <= 4 ? 42 : 36);
-  const itens = pessoas.map((p) => `<div class="p"><div class="f" style="width:${ph}px;height:${ph}px;font-size:${Math.round(ph / 3)}px">${fotoHtml(p)}</div><div class="n" style="font-size:${fs}px">${esc(p.exib)}</div><div class="s" style="font-size:${Math.round(fs / 2) + 6}px">${esc(p.departamento || "")}</div></div>`).join("");
+  const itens = pessoas.map((p) => `<div class="p"><div class="f" style="width:${ph}px;height:${ph}px;font-size:${Math.round(ph / 3)}px">${fotoHtml(p)}</div><div class="n" style="font-size:${fs}px">${esc(p.exib)}</div><div class="s" style="font-size:${Math.round(fs / 2) + 6}px">${esc(rotulo(p))}</div></div>`).join("");
   const frase = n === 1 ? "Parabéns! Que a gente construa junto um novo ano de conquistas." : "Parabéns a vocês! Que a gente construa junto um novo ano de conquistas.";
   return `<div class="cartao"><div class="cord"></div><div class="band">${varal(12, 100, 0)}</div>
     <img class="lg" src="${LOGO_COR}" alt="Boxer"><div class="kk">${SVG_BOLO(40, "#1d327b")}<span>${dia} de ${MESES[mes - 1].toLowerCase()}</span></div>
@@ -109,7 +111,7 @@ function htmlCartao(pessoas, dia, mes) {
 
 // ---------- Carregamento ----------
 async function carregarMes() {
-  const { data, error } = await supabaseClient.rpc("endo_aniv_mes", { p_mes: mesSel });
+  const { data, error } = await supabaseClient.rpc("endo_aniv_mes_v2", { p_mes: mesSel });
   if (error) { aviso("Não consegui carregar os aniversariantes: " + esc(error.message), "erro"); return; }
   pessoasMes = nomesPecas(data || []);
   boloCron = null;
@@ -122,7 +124,7 @@ async function carregarMes() {
   renderMes();
 }
 async function carregarLista() {
-  const { data, error } = await supabaseClient.rpc("endo_aniv_lista");
+  const { data, error } = await supabaseClient.rpc("endo_aniv_lista_v2");
   if (error) { aviso("Não consegui carregar a lista geral: " + esc(error.message), "erro"); return; }
   listaGeral = data || []; listaCarregada = true;
   renderGeral();
@@ -135,7 +137,7 @@ function renderMes() {
   $("aniv-lista").innerHTML = pessoasMes.length ? pessoasMes.map((p) => `
     <div class="aniv-card" data-id="${p.id}">
       <div class="aniv-foto">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : esc(inicial(p))}</div>
-      <div><div class="dia">${pad(p.dia)}/${pad(p.mes)}</div><div class="nome">${esc(p.exib)}</div><div class="dep">${esc(p.departamento || "")}</div></div>
+      <div><div class="dia">${pad(p.dia)}/${pad(p.mes)}</div><div class="nome">${esc(p.exib)}</div><div class="dep">${esc(rotulo(p))}</div></div>
       <div class="acoes"><button class="btn-ic" data-foto="${p.id}" title="Trocar foto">📷</button><button class="btn-ic" data-nome="${p.id}" title="Como o nome aparece nas peças">✏️</button></div>
     </div>`).join("") : `<p class="text-muted">Nenhum aniversariante neste mês.</p>`;
   const b = dataBolo(anoSel, mesSel);
@@ -243,6 +245,13 @@ function lerNascimento(v) {
   const m = String(v || "").match(/(\d{1,2})[\/.-](\d{1,2})/);
   return m ? { dia: Number(m[1]), mes: Number(m[2]) } : null;
 }
+function lerData(v) {
+  let d = null;
+  if (v instanceof Date) d = new Date(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate()));
+  else if (typeof v === "number") d = new Date(Math.round((v - 25569) * 86400 * 1000));
+  else { const m = String(v || "").match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/); if (m) d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])); }
+  return d && !isNaN(d) ? d.toISOString().slice(0, 10) : "";
+}
 async function importarLista() {
   const [f] = await escolherArquivos(".xlsx,.xls", false);
   if (!f) return;
@@ -253,32 +262,38 @@ async function importarLista() {
     const linhas = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
     const hi = linhas.findIndex((l) => l.some((c) => norm(c) === "nome") && l.some((c) => norm(c).startsWith("data nasc")));
     if (hi < 0) throw new Error('Não achei as colunas "Nome" e "Data Nasc" na planilha.');
-    const cab = linhas[hi].map(norm), iN = cab.indexOf("nome"), iD = cab.findIndex((c) => c.startsWith("data nasc")), iP = cab.indexOf("departamento");
+    const cab = linhas[hi].map(norm), iN = cab.indexOf("nome"), iD = cab.findIndex((c) => c.startsWith("data nasc")), iP = cab.indexOf("departamento"), iA = cab.findIndex((c) => /^(data (de )?)?admiss/.test(c));
     const dados = [], falhas = [];
     for (const l of linhas.slice(hi + 1)) {
       const nome = String(l[iN] || "").trim(); if (!nome) continue;
       const nasc = lerNascimento(l[iD]);
       if (!nasc || nasc.mes < 1 || nasc.mes > 12) { falhas.push(nome); continue; }
+      const adm = iA >= 0 ? lerData(l[iA]) : "";
       const dep = String(l[iP] || "").trim().replace(/^EXpedição/i, "Expedição");
       const bonito = nome.toLowerCase().split(" ").map((w) => ["de","da","do","dos","das"].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-      dados.push({ chave: norm(nome), nome: bonito, nome_exibicao: bonito.split(" ")[0], dia: nasc.dia, mes: nasc.mes, departamento: dep });
+      dados.push({ chave: norm(nome), nome: bonito, nome_exibicao: bonito.split(" ")[0], dia: nasc.dia, mes: nasc.mes, departamento: dep, admissao: adm });
     }
     if (!dados.length) throw new Error("Nenhum colaborador lido.");
-    const sai = listaCarregada ? listaGeral.filter((p) => p.ativo && !dados.some((d) => d.chave === norm(p.nome))).length : 0;
-    if (!confirm(`Atualizar a lista com ${dados.length} colaboradores?\n\nSó nome, dia/mês de nascimento e departamento são enviados (salário, CPF e ano de nascimento ficam no seu computador).\n${sai ? `${sai} pessoa(s) que não estão mais na planilha serão desativadas.` : ""}`)) return;
-    const { data, error } = await supabaseClient.rpc("endo_aniv_sincronizar", { p_dados: dados });
+    const sai = listaCarregada ? listaGeral.filter((p) => p.ativo && p.origem === "planilha" && !dados.some((d) => d.chave === norm(p.nome))).length : 0;
+    if (!confirm(`Atualizar a lista com ${dados.length} colaboradores?\n\nSó nome, dia/mês de nascimento, departamento e data de admissão são enviados (salário, CPF e ano de nascimento ficam no seu computador).\n${sai ? `${sai} pessoa(s) que não estão mais na planilha serão desativadas.` : ""}`)) return;
+    const { data, error } = await supabaseClient.rpc("endo_aniv_sincronizar_v2", { p_dados: dados });
     if (error) throw new Error(error.message);
-    aviso(`Lista atualizada: <b>${data.processados}</b> colaboradores, <b>${data.desativados}</b> desativado(s).${falhas.length ? `<br>Sem data de nascimento válida: ${esc(falhas.join(", "))}` : ""}`, "ok");
+    aviso(`Lista atualizada: <b>${data.processados}</b> colaboradores, <b>${data.desativados}</b> desativado(s).${iA < 0 ? "<br><b>Não achei a coluna de admissão</b> (ela deve começar com \"Admissão\" ou \"Data Admissão\")." : ""}${falhas.length ? `<br>Sem data de nascimento válida: ${esc(falhas.join(", "))}` : ""}`, "ok");
     await carregarMes(); await carregarLista();
   } catch (e) { aviso("Não consegui importar: " + esc(e.message), "erro"); }
 }
 
 // ---------- Lista geral ----------
+function vincTela() { $("ed-emp-box").style.display = $("ed-vinc").value === "Terceirizado" ? "" : "none"; }
 function renderGeral() {
-  const q = norm($("busca-geral").value);
-  const l = listaGeral.filter((p) => !q || norm(p.nome + " " + (p.departamento || "")).includes(q));
-  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</td><td>${esc(p.nome_exibicao)}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${esc(p.departamento || "")}</td><td>${p.tem_foto ? "✅" : "—"}</td><td><button class="btn-ic" data-foto="${p.id}" title="Enviar foto">📷</button> <button class="btn-ic" data-editar="${p.id}" title="Editar dados">Editar</button> <button class="btn-ic" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
-  $("cont-geral").textContent = `${listaGeral.filter((p) => p.ativo).length} ativos · ${listaGeral.filter((p) => p.ativo && !p.tem_foto).length} sem foto`;
+  const q = norm($("busca-geral").value), fm = $("f-mes").value, fd = $("f-dia").value, fv = $("f-vinc").value, a1 = $("f-adm1").value, a2 = $("f-adm2").value;
+  const l = listaGeral.filter((p) =>
+    (!q || norm(p.nome + " " + (p.departamento || "") + " " + (p.empresa || "")).includes(q)) &&
+    (!fm || p.mes === Number(fm)) && (!fd || p.dia === Number(fd)) && (!fv || p.vinculo === fv) &&
+    (!a1 || (p.admissao && p.admissao >= a1)) && (!a2 || (p.admissao && p.admissao <= a2)));
+  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</td><td>${esc(p.nome_exibicao)}</td><td>${p.vinculo === "Terceirizado" ? `Terceirizado${p.empresa ? " · " + esc(p.empresa) : ""}` : "Boxer"}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${dataBR(p.admissao) || "—"}</td><td>${esc(p.departamento || "")}</td><td>${p.tem_foto ? "✅" : "—"}</td><td style="white-space:nowrap"><button class="btn-ic" data-foto="${p.id}" title="Enviar foto">📷</button> <button class="btn-ic btn-ed" data-editar="${p.id}" title="Editar dados">Editar</button> <button class="btn-ic ${p.ativo ? "btn-des" : ""}" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
+  const ativos = listaGeral.filter((p) => p.ativo), ult = ativos.map((p) => p.admissao).filter(Boolean).sort().pop();
+  $("cont-geral").textContent = `${l.length} exibidos · ${ativos.length} ativos · ${ativos.filter((p) => !p.tem_foto).length} sem foto · última admissão na lista: ${ult ? dataBR(ult) : "ainda sem datas (importe a planilha)"}`;
 }
 
 // ---------- Eventos ----------
@@ -303,7 +318,8 @@ function iniciar() {
     const bf = ev.target.closest("[data-foto]"), bn = ev.target.closest("[data-nome]"), ba = ev.target.closest("[data-ativar]"), be = ev.target.closest("[data-editar]");
     if (be) {
       const p = listaGeral.find((x) => x.id === be.dataset.editar); if (!p) return;
-      editando = p;
+      editando = p; $("ed-tit").textContent = "Editar colaborador";
+      $("ed-adm").value = p.admissao || ""; $("ed-vinc").value = p.vinculo || "Boxer"; $("ed-emp").value = p.empresa || ""; vincTela();
       $("ed-nome").value = p.nome; $("ed-exib").value = p.nome_exibicao; $("ed-dia").value = p.dia; $("ed-mes").value = p.mes;
       $("ed-dep").value = p.departamento || ""; $("ed-rmfoto").checked = false;
       $("ed-rmfoto").parentElement.style.display = p.tem_foto ? "" : "none";
@@ -328,11 +344,30 @@ function iniciar() {
       if (error) aviso("Erro: " + esc(error.message), "erro"); else { await carregarMes(); if (listaCarregada) await carregarLista(); }
     }
   });
+  const fm = $("f-mes"); fm.innerHTML = '<option value="">Todos</option>' + MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
+  $("f-dia").innerHTML = '<option value="">Todos</option>' + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+  ["f-mes", "f-dia", "f-vinc", "f-adm1", "f-adm2"].forEach((id) => { $(id).onchange = renderGeral; });
+  $("f-limpar").onclick = () => { ["f-mes", "f-dia", "f-vinc", "f-adm1", "f-adm2", "busca-geral"].forEach((id) => { $(id).value = ""; }); renderGeral(); };
+  $("ed-vinc").onchange = vincTela;
+  $("btn-novo").onclick = async () => {
+    if (!listaCarregada) await carregarLista();
+    editando = null; $("ed-tit").textContent = "Novo colaborador";
+    ["ed-nome", "ed-exib", "ed-dia", "ed-mes", "ed-dep", "ed-adm", "ed-emp"].forEach((id) => { $(id).value = ""; });
+    $("ed-vinc").value = "Boxer"; vincTela(); $("ed-rmfoto").checked = false; $("ed-rmfoto").parentElement.style.display = "none";
+    $("dlg-editar").showModal();
+  };
   $("ed-cancelar").onclick = () => $("dlg-editar").close();
   $("form-editar").onsubmit = async (ev) => {
-    ev.preventDefault(); if (!editando) return;
-    const nome = $("ed-nome").value.trim();
-    const { error } = await supabaseClient.rpc("endo_aniv_editar", { p_id: editando.id, p_chave: norm(nome), p_nome: nome, p_nome_exibicao: $("ed-exib").value.trim(), p_dia: Number($("ed-dia").value), p_mes: Number($("ed-mes").value), p_departamento: $("ed-dep").value.trim(), p_remover_foto: $("ed-rmfoto").checked });
+    ev.preventDefault();
+    const nome = $("ed-nome").value.trim(), vinc = $("ed-vinc").value;
+    if (!editando) {
+      if (listaGeral.some((x) => norm(x.nome) === norm(nome))) { alert("Já existe alguém com esse nome na lista."); return; }
+      const r = await supabaseClient.rpc("endo_aniv_criar", { p_chave: norm(nome), p_nome: nome, p_nome_exibicao: $("ed-exib").value.trim(), p_dia: Number($("ed-dia").value), p_mes: Number($("ed-mes").value), p_departamento: $("ed-dep").value.trim(), p_admissao: $("ed-adm").value || null, p_vinculo: vinc, p_empresa: $("ed-emp").value.trim() });
+      $("dlg-editar").close();
+      if (r.error) { aviso("Erro ao incluir: " + esc(r.error.message), "erro"); return; }
+      aviso("Colaborador incluído. Use o 📷 para enviar a foto.", "ok"); await carregarLista(); await carregarMes(); return;
+    }
+    const { error } = await supabaseClient.rpc("endo_aniv_editar_v2", { p_id: editando.id, p_chave: norm(nome), p_nome: nome, p_nome_exibicao: $("ed-exib").value.trim(), p_dia: Number($("ed-dia").value), p_mes: Number($("ed-mes").value), p_departamento: $("ed-dep").value.trim(), p_remover_foto: $("ed-rmfoto").checked, p_admissao: $("ed-adm").value || null, p_vinculo: vinc, p_empresa: $("ed-emp").value.trim() });
     $("dlg-editar").close();
     if (error) { aviso("Erro ao salvar: " + esc(error.message), "erro"); return; }
     aviso("Dados salvos.", "ok"); await carregarLista(); await carregarMes();
