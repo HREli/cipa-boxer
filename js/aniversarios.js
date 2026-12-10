@@ -14,6 +14,7 @@ let anoSel = new Date().getFullYear();
 let mesSel = new Date().getMonth() + 1;
 let pessoasMes = [];     // com foto
 let listaGeral = [];     // sem foto (admin)
+let editando = null;
 let listaCarregada = false;
 
 const $ = (id) => document.getElementById(id);
@@ -276,7 +277,7 @@ async function importarLista() {
 function renderGeral() {
   const q = norm($("busca-geral").value);
   const l = listaGeral.filter((p) => !q || norm(p.nome + " " + (p.departamento || "")).includes(q));
-  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</td><td>${esc(p.nome_exibicao)}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${esc(p.departamento || "")}</td><td>${p.tem_foto ? "✅" : "—"}</td><td><button class="btn-ic" data-foto="${p.id}" title="Enviar foto">📷</button> <button class="btn-ic" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
+  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</td><td>${esc(p.nome_exibicao)}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${esc(p.departamento || "")}</td><td>${p.tem_foto ? "✅" : "—"}</td><td><button class="btn-ic" data-foto="${p.id}" title="Enviar foto">📷</button> <button class="btn-ic" data-editar="${p.id}" title="Editar dados">Editar</button> <button class="btn-ic" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
   $("cont-geral").textContent = `${listaGeral.filter((p) => p.ativo).length} ativos · ${listaGeral.filter((p) => p.ativo && !p.tem_foto).length} sem foto`;
 }
 
@@ -299,7 +300,15 @@ function iniciar() {
   $("busca-geral").oninput = renderGeral;
   $("btn-geral").onclick = async () => { const d = $("bloco-geral"); d.style.display = d.style.display === "none" ? "" : "none"; if (!listaCarregada) await carregarLista(); };
   document.addEventListener("click", async (ev) => {
-    const bf = ev.target.closest("[data-foto]"), bn = ev.target.closest("[data-nome]"), ba = ev.target.closest("[data-ativar]");
+    const bf = ev.target.closest("[data-foto]"), bn = ev.target.closest("[data-nome]"), ba = ev.target.closest("[data-ativar]"), be = ev.target.closest("[data-editar]");
+    if (be) {
+      const p = listaGeral.find((x) => x.id === be.dataset.editar); if (!p) return;
+      editando = p;
+      $("ed-nome").value = p.nome; $("ed-exib").value = p.nome_exibicao; $("ed-dia").value = p.dia; $("ed-mes").value = p.mes;
+      $("ed-dep").value = p.departamento || ""; $("ed-rmfoto").checked = false;
+      $("ed-rmfoto").parentElement.style.display = p.tem_foto ? "" : "none";
+      $("dlg-editar").showModal(); return;
+    }
     if (ba) {
       const p = listaGeral.find((x) => x.id === ba.dataset.ativar); if (!p) return;
       const novo = ba.dataset.para === "1";
@@ -319,6 +328,15 @@ function iniciar() {
       if (error) aviso("Erro: " + esc(error.message), "erro"); else { await carregarMes(); if (listaCarregada) await carregarLista(); }
     }
   });
+  $("ed-cancelar").onclick = () => $("dlg-editar").close();
+  $("form-editar").onsubmit = async (ev) => {
+    ev.preventDefault(); if (!editando) return;
+    const nome = $("ed-nome").value.trim();
+    const { error } = await supabaseClient.rpc("endo_aniv_editar", { p_id: editando.id, p_chave: norm(nome), p_nome: nome, p_nome_exibicao: $("ed-exib").value.trim(), p_dia: Number($("ed-dia").value), p_mes: Number($("ed-mes").value), p_departamento: $("ed-dep").value.trim(), p_remover_foto: $("ed-rmfoto").checked });
+    $("dlg-editar").close();
+    if (error) { aviso("Erro ao salvar: " + esc(error.message), "erro"); return; }
+    aviso("Dados salvos.", "ok"); await carregarLista(); await carregarMes();
+  };
   carregarMes();
 }
 document.addEventListener("DOMContentLoaded", () => { if (typeof mostrarAvisoConfiguracao === "function") mostrarAvisoConfiguracao(); iniciar(); });

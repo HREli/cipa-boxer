@@ -71,9 +71,22 @@
   <p class="small text-muted" style="margin:-6px 0 6px;">Fotos em lote: o nome do arquivo identifica a pessoa (ex.: MURILU.jpg, JÉSSICA RAMOS.jpg). Aceita JPG, PNG e HEIC; a foto é recortada em quadrado para o rosto.</p>
   <div id="bloco-geral" style="display:none;">
     <div class="row mb-16"><div class="field" style="flex:1;max-width:320px;"><label>Buscar</label><input type="text" id="busca-geral" placeholder="Nome ou departamento" /></div><div class="small text-muted" id="cont-geral" style="align-self:flex-end;padding-bottom:8px;"></div></div>
-    <div class="panel"><div class="table-wrap"><table class="aniv-tabela"><thead><tr><th>Nome</th><th>Nas peças</th><th>Aniversário</th><th>Departamento</th><th>Foto</th><th></th></tr></thead><tbody id="tab-geral"></tbody></table></div></div>
+    <div class="panel"><div class="table-wrap"><table class="aniv-tabela"><thead><tr><th>Nome</th><th>Nome das peças</th><th>Aniversário</th><th>Departamento</th><th>Foto</th><th></th></tr></thead><tbody id="tab-geral"></tbody></table></div></div>
   </div>
 </div>
+
+<dialog id="dlg-editar" style="border:1px solid #cfd4da;border-radius:12px;padding:20px;max-width:440px;width:92%;">
+  <form method="dialog" id="form-editar">
+    <h3 style="margin:0 0 12px;">Editar colaborador</h3>
+    <div class="field"><label>Nome completo</label><input type="text" id="ed-nome" required /></div>
+    <div class="field"><label>Nome das peças (como aparece na tag, mural e cartão)</label><input type="text" id="ed-exib" required /></div>
+    <div class="row" style="gap:10px;"><div class="field" style="flex:1;"><label>Dia</label><input type="number" id="ed-dia" min="1" max="31" required /></div><div class="field" style="flex:1;"><label>Mês</label><input type="number" id="ed-mes" min="1" max="12" required /></div></div>
+    <div class="field"><label>Departamento</label><input type="text" id="ed-dep" /></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:.88rem;margin:8px 0;"><input type="checkbox" id="ed-rmfoto" /> Remover foto</label>
+    <p class="small text-muted" style="margin:6px 0 12px;">Ao importar a planilha de novo, nome, data e departamento voltam ao que está nela.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" type="button" id="ed-cancelar">Cancelar</button><button class="btn btn-primary" type="submit" id="ed-salvar">Salvar</button></div>
+  </form>
+</dialog>
 
 <div id="area-impressao"></div>
 
@@ -82,6 +95,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script src="js/supabaseClient.js?v=2026110202"></script>
-<script src="js/aniversarios.js?v=2026121103"></script>
+<script src="js/aniversarios.js?v=2026121104"></script>
 </body>
 </html>
