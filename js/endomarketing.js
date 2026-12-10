@@ -60,10 +60,44 @@ function deAcao(r) {
   };
 }
 
+// ---------- aviso periódico de segurança e cópia dos dados ----------
+const AVISO_DIAS = 30;
+const AVISO_CHAVE = "endo_aviso_seguranca";
+function avisoDevido() {
+  try {
+    const t = Number(localStorage.getItem(AVISO_CHAVE) || 0);
+    return !t || Date.now() - t > AVISO_DIAS * 86400000;
+  } catch (e) { return true; }
+}
+function baixarCopiaDados() {
+  supabaseClient.from("endo_acoes").select("*").order("id").then(({ data, error }) => {
+    if (error) return showToast("Não foi possível gerar a cópia: " + error.message, "error");
+    const linhas = (data || []).map((r) => ({ id: r.id, ...(r.dados || {}) }));
+    const cols = [...new Set(linhas.flatMap((l) => Object.keys(l)))];
+    const cel = (v) => { const t = v == null ? "" : String(v).replace(/"/g, '""'); return /[";\n,]/.test(t) ? `"${t}"` : t; };
+    const csv = "\ufeff" + [cols.join(";")].concat(linhas.map((l) => cols.map((c) => cel(l[c])).join(";"))).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `endomarketing-copia-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    showToast("Cópia gerada. Guarde o arquivo em local seguro.", "success");
+  });
+}
+function mostrarAvisoSeguranca() {
+  const box = $("aviso-seguranca");
+  if (!box || !avisoDevido()) return;
+  box.innerHTML = `<b>Aviso de segurança.</b> Como o acesso é aberto, qualquer pessoa com o link consegue alterar e excluir ações, e o plano gratuito do Supabase não faz backup automático. Guarde o link só entre o RH e, de vez em quando, baixe uma cópia dos dados.
+    <div class="acoes"><button class="btn btn-outline" id="aviso-copia">⬇️ Baixar cópia dos dados</button><button class="btn btn-primary" id="aviso-ok">Entendi (avisar de novo em ${AVISO_DIAS} dias)</button></div>`;
+  box.style.display = "";
+  $("aviso-copia").onclick = baixarCopiaDados;
+  $("aviso-ok").onclick = () => { try { localStorage.setItem(AVISO_CHAVE, String(Date.now())); } catch (e) {} box.style.display = "none"; };
+}
+
 // ---------- carga ----------
 document.addEventListener("DOMContentLoaded", async () => {
   mostrarAvisoConfiguracao();
   if (!(await telaPronta())) return;
+  mostrarAvisoSeguranca();
   document.querySelectorAll(".tab-btn[data-tab]").forEach((b) =>
     b.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn[data-tab]").forEach((x) => x.classList.remove("active"));

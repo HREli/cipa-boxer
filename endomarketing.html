@@ -58,6 +58,9 @@
   .crono-final thead th { border-bottom-color:var(--endo) !important; }
   .crono-final tr.crono-1a td { border-top-color:var(--endo) !important; }
   .selo-tema { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:#ede9fe; color:#5b21b6; font-size:.74rem; font-weight:700; white-space:nowrap; }
+  .aviso-seg { background:#fff8e1; border:1px solid #f1d98a; border-left:5px solid #d99a00; border-radius:10px; padding:12px 16px; margin:12px 0; font-size:.88rem; color:#3b3a36; }
+  .aviso-seg b { color:#7a5200; }
+  .aviso-seg .acoes { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
   .obrig-s { color:#b91c1c; font-weight:700; font-size:.8rem; margin-left:6px; }
   .obrig-n { color:#6b7280; font-size:.8rem; margin-left:6px; }
   .crono-final .crono-def { color:#6b7280; }
@@ -81,6 +84,7 @@
 
 <div class="container container-largo">
   <div id="config-warning" class="config-warning" style="display:none;"></div>
+  <div id="aviso-seguranca" class="aviso-seg" style="display:none;"></div>
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="calendario">📋 Cronograma geral</button>
@@ -123,6 +127,6 @@
   // Endomarketing: acesso aberto a quem tem o link (sem login). Quem abre a página pode consultar e editar.
   const acesso = { editor: true, admin: false, logado: true, nome: "", nomeVisual: "" };
 </script>
-<script src="js/endomarketing.js?v=2026121023"></script>
+<script src="js/endomarketing.js?v=2026121024"></script>
 </body>
 </html>
