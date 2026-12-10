@@ -147,6 +147,7 @@ function listaFiltrada(ignorarCard) {
   if (rp !== "todos") l = l.filter((x) => x.responsavel === rp);
   if (q) l = l.filter((x) => [x.nome, x.tema, x.descricao, x.responsavel, x.fornecedor].join(" ").toLowerCase().includes(q));
   if (!ignorarCard && filtroCard === "semcusto") l = l.filter((x) => x.origem === "endo" && x.custo == null && x.custoPendente);
+  if (!ignorarCard && filtroCard === "obrig") l = l.filter((x) => x.obrig === "Obrigatória");
   if (!ignorarCard && filtroCard === "semdata") l = l.filter((x) => !x.data);
   return l.sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999") || (a.origem === "cipa" ? 0 : 1) - (b.origem === "cipa" ? 0 : 1) || a.nome.localeCompare(b.nome));
 }
@@ -155,6 +156,7 @@ function render() {
   const todos = acoes.concat($("chk-cipa").checked ? itensCipa.filter((x) => !x.jaNoEndo) : []);
   const cont = (s) => todos.filter((x) => statusExibido(x) === s).length;
   const st = $("filtro-status").value;
+  const obrig = itensCipa.filter((x) => x.obrig === "Obrigatória" && x.status !== "Cancelado");
   const ativas = acoes.filter((x) => x.status !== "Cancelado");
   const custoPrev = ativas.reduce((s, x) => s + (x.custo || 0), 0);
   const custoReal = ativas.reduce((s, x) => s + (x.custoReal || 0), 0);
@@ -163,6 +165,7 @@ function render() {
   $("resumo-endo").innerHTML =
     k("total", "todas", todos.length, "Ações no ano", st === "todas" && !filtroCard) +
     k("andamento", "Planejado", cont("Planejado"), "Planejadas", st === "Planejado") +
+    k("obrig", "obrig", `${obrig.length}<div class="small" style="font-size:.72rem;font-weight:600;color:#6b7280;margin-top:4px;">${obrig.filter((x) => statusExibido(x) === "Realizado").length} realizada(s) · ${obrig.filter((x) => statusExibido(x) === "Pendente").length} pendente(s)</div>`, "Obrigatórias por lei", filtroCard === "obrig") +
     k("concluida", "Realizado", cont("Realizado"), "Realizadas", st === "Realizado") +
     k("atrasada", "Pendente", cont("Pendente"), "Pendentes", st === "Pendente") +
     k("total", "custo", moeda(custoReal), "Custo real", false);
@@ -170,7 +173,8 @@ function render() {
     c.addEventListener("click", () => {
       const f = c.dataset.f;
       if (f === "custo") { const b = document.querySelector('.tab-btn[data-tab="custo"]'); if (b) b.click(); return; }
-      if (f === "semcusto") { filtroCard = filtroCard === "semcusto" ? "" : "semcusto"; $("filtro-status").value = "todas"; }
+      if (f === "obrig") { filtroCard = filtroCard === "obrig" ? "" : "obrig"; $("chk-cipa").checked = true; $("filtro-status").value = "todas"; }
+      else if (f === "semcusto") { filtroCard = filtroCard === "semcusto" ? "" : "semcusto"; $("filtro-status").value = "todas"; }
       else { filtroCard = ""; $("filtro-status").value = $("filtro-status").value === f ? "todas" : f; }
       render();
     })
