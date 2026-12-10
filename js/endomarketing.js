@@ -114,6 +114,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("btn-novo").addEventListener("click", () => abrirFicha(null));
   }
   await carregar(true);
+  // Atualização automática: a cada 2 minutos (e ao voltar para a aba), sem mexer em ficha aberta
+  let ultimaCarga = Date.now();
+  const atualizarSozinho = async () => {
+    if (document.hidden || document.getElementById("modal-cipa")) return;
+    try { await carregar(false); ultimaCarga = Date.now(); } catch (e) {}
+  };
+  setInterval(atualizarSozinho, 120000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - ultimaCarga > 30000) atualizarSozinho(); });
   const id = new URLSearchParams(location.search).get("acao");
   if (id) abrirFicha(id);
 });
