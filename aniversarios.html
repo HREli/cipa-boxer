@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="css/style.css?v=2026120926" />
 <link rel="stylesheet" href="css/cipa.css?v=2026110201" />
-<link rel="stylesheet" href="css/aniversarios.css?v=2026121101" />
+<link rel="stylesheet" href="css/aniversarios.css?v=2026121208" />
 <style>
   :root { --endo: #6d28d9; --endo-2: #7c3aed; }
   .topbar h1, .topbar-titulo h1 { color:#fff !important; }
@@ -48,16 +48,17 @@
 
   <div id="aviso-aniv" class="aviso-lgpd" style="display:none;"></div>
 
+  <section class="bloco">
+  <h2 class="sec">1. Gerar peças</h2>
   <div class="aniv-barra">
     <div class="field" style="min-width:150px;"><label>Mês</label><select id="sel-mes"></select></div>
     <div class="field" style="min-width:100px;"><label>Ano</label><select id="sel-ano"></select></div>
     <div class="small text-muted" style="padding-bottom:8px;"><span id="info-bolo"></span><br><span id="info-fotos"></span></div>
   </div>
 
-  <h2 class="sec">Aniversariantes de <span id="tit-mes"></span></h2>
+  <h3 style="font-size:1rem;margin:14px 0 6px;">Aniversariantes de <span id="tit-mes"></span></h3>
   <div class="aniv-lista" id="aniv-lista"></div>
 
-  <h2 class="sec">Gerar peças</h2>
   <div class="aniv-barra">
     <div><button class="btn btn-primary" id="btn-tag" type="button">👁️ Tag de mesa</button> <button class="btn" id="btn-tag-imp" type="button">🖨️ Imprimir / PDF</button></div>
     <div><button class="btn btn-primary" id="btn-mural" type="button">👁️ Mural</button> <button class="btn" id="btn-mural-imp" type="button">🖨️ Imprimir / PDF</button></div>
@@ -67,7 +68,10 @@
   <p class="small text-muted" style="margin:-6px 0 6px;">Para imprimir em PDF: na janela de impressão marque "Gráficos de segundo plano" e deixe as margens em "Nenhuma". A tag sai em A4 com 4 tags A6, do tamanho do display das mesas.</p>
   <div class="aniv-prev" id="preview"></div>
 
-  <h2 class="sec">Base de colaboradores</h2>
+  </section>
+
+  <section class="bloco">
+  <h2 class="sec">2. Lista de pessoas</h2>
   <div class="aviso-lgpd">Ficam guardados <b>somente nome, dia/mês do aniversário, área, cargo, data de admissão, M/F e foto</b>. O ano de nascimento, salário e CPF <b>não</b> são enviados: ao importar a planilha, só essas colunas são lidas, aqui no seu computador. A base não aparece em nenhuma tela aberta além desta.</div>
   <div class="aniv-barra">
     <button class="btn btn-primary" id="btn-importar" type="button">📥 Atualizar lista de colaboradores (planilha .xlsx)</button>
@@ -88,6 +92,7 @@
     <div class="small text-muted" id="cont-geral" style="margin:-6px 0 10px;"></div>
     <div class="panel"><div class="table-wrap"><table class="aniv-tabela"><thead><tr><th>Nome</th><th>Nome das peças</th><th>M/F</th><th>Vínculo</th><th>Aniversário</th><th>Admissão</th><th>Área</th><th></th></tr></thead><tbody id="tab-geral"></tbody></table></div></div>
   </div>
+  </section>
 </div>
 
 <dialog id="dlg-editar" style="border:1px solid #cfd4da;border-radius:12px;padding:20px;max-width:440px;width:92%;">
@@ -114,6 +119,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script src="js/supabaseClient.js?v=2026110202"></script>
-<script src="js/aniversarios.js?v=2026121205"></script>
+<script src="js/aniversarios.js?v=2026121208"></script>
 </body>
 </html>

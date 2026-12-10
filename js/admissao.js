@@ -13,6 +13,21 @@ const ASSINA = "Recursos Humanos";
 
 let lista = [], fotos = {}, cargos = {}, gestores = {}, trats = {}, editando = null, selecionada = null;
 
+// Cargo: Title Case com acentos (a planilha vem em maiúsculas e sem acento).
+const ACENTOS = { producao: "Produção", expedicao: "Expedição", inspecao: "Inspeção", aplicacao: "Aplicação", operacoes: "Operações", operacao: "Operação", logistica: "Logística", tecnico: "Técnico", grafico: "Gráfico", eletronica: "Eletrônica", eletronico: "Eletrônico", contabil: "Contábil", comercio: "Comércio", industria: "Indústria", excelencia: "Excelência", estagiario: "Estagiário", lider: "Líder", pos: "Pós", gestao: "Gestão", comunicacao: "Comunicação", manutencao: "Manutenção", qualidade: "Qualidade", administrativo: "Administrativo", auxiliar: "Auxiliar", analise: "Análise", assistencia: "Assistência", relacoes: "Relações", educacao: "Educação", seguranca: "Segurança", engenharia: "Engenharia", mecanico: "Mecânico", mecanica: "Mecânica", tecnologia: "Tecnologia", automacao: "Automação", importacao: "Importação", exportacao: "Exportação", distribuicao: "Distribuição" };
+const MIUDAS = ["de", "da", "do", "das", "dos", "e", "a", "o", "ao", "em", "para"];
+function formatarCargo(c) {
+  const t = String(c || "").trim().replace(/\s+/g, " "); if (!t) return "";
+  return t.split(" ").map((w0, i) => w0.split("/").map((w) => {
+    const b = w.toLowerCase(), sem = b.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,]/g, "");
+    if (/^(i|ii|iii|iv|v|vi)$/.test(sem)) return w.toUpperCase();
+    if (/^(jr|pl|sr)$/.test(sem)) return sem.charAt(0).toUpperCase() + sem.slice(1) + (w.endsWith(".") ? "." : "");
+    if (sem === "e-commerce") return "E-commerce";
+    if (ACENTOS[sem]) return ACENTOS[sem];
+    if (i > 0 && MIUDAS.includes(sem)) return b;
+    return b.split("-").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("-");
+  }).join("/")).join(" ");
+}
 const iniciais = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const avatar = (p, px) => fotos[p.id]
   ? `<img class="av" style="width:${px}px;height:${px}px" src="${fotos[p.id]}" alt="">`
@@ -35,7 +50,7 @@ async function carregar() {
   const f = await supabaseClient.rpc("endo_aniv_fotos");
   if (!f.error) { fotos = {}; (f.data || []).forEach((x) => { fotos[x.id] = x.foto; }); }
   const c = await supabaseClient.rpc("endo_aniv_cargos");
-  if (!c.error) { cargos = {}; (c.data || []).forEach((x) => { cargos[x.id] = x.cargo; }); }
+  if (!c.error) { cargos = {}; (c.data || []).forEach((x) => { cargos[x.id] = formatarCargo(x.cargo); }); }
   const g = await supabaseClient.rpc("endo_aniv_gestores");
   if (!g.error) { gestores = {}; (g.data || []).forEach((x) => { gestores[x.id] = x.gestor; }); }
   const t = await supabaseClient.rpc("endo_aniv_tratamentos");
@@ -149,12 +164,20 @@ async function arquivoParaFoto(file) {
   return cv.toDataURL("image/jpeg", 0.82);
 }
 
+function porMes() {
+  const m = Number($("a-mes").value), a = Number($("a-ano").value);
+  if (!m || !a) return;
+  const ult = new Date(a, m, 0).getDate();
+  $("a-de").value = `${a}-${pad(m)}-01`; $("a-ate").value = `${a}-${pad(m)}-${pad(ult)}`; render();
+}
 function iniciar() {
+  const ha = new Date().getFullYear(); $("a-ano").innerHTML = [ha - 3, ha - 2, ha - 1, ha, ha + 1].map((y) => `<option ${y === ha ? "selected" : ""}>${y}</option>`).join("");
+  $("a-mes").onchange = porMes; $("a-ano").onchange = porMes;
   $("a-de").value = isoHoje(60); $("a-ate").value = isoHoje(0);
   ["a-de", "a-ate"].forEach((id) => { $(id).onchange = render; });
   $("a-busca").oninput = render;
-  $("a-60").onclick = () => { $("a-de").value = isoHoje(60); $("a-ate").value = isoHoje(0); render(); };
-  $("a-todos").onclick = () => { $("a-de").value = ""; $("a-ate").value = ""; render(); };
+  $("a-60").onclick = () => { $("a-mes").value = ""; $("a-de").value = isoHoje(60); $("a-ate").value = isoHoje(0); render(); };
+  $("a-todos").onclick = () => { $("a-mes").value = ""; $("a-de").value = ""; $("a-ate").value = ""; render(); };
   $("a-baixar").onclick = baixar;
   $("a-dia").onchange = mostrarDia; $("a-ver").onclick = mostrarDia;
   $("a-cancelar").onclick = () => $("a-dlg").close();

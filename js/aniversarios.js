@@ -14,6 +14,21 @@ let anoSel = new Date().getFullYear();
 let mesSel = new Date().getMonth() + 1;
 let pessoasMes = [];     // com foto
 let listaGeral = [];     // sem foto (admin)
+// Cargo: Title Case com acentos (a planilha vem em maiúsculas e sem acento).
+const ACENTOS = { producao: "Produção", expedicao: "Expedição", inspecao: "Inspeção", aplicacao: "Aplicação", operacoes: "Operações", operacao: "Operação", logistica: "Logística", tecnico: "Técnico", grafico: "Gráfico", eletronica: "Eletrônica", eletronico: "Eletrônico", contabil: "Contábil", comercio: "Comércio", industria: "Indústria", excelencia: "Excelência", estagiario: "Estagiário", lider: "Líder", pos: "Pós", gestao: "Gestão", comunicacao: "Comunicação", manutencao: "Manutenção", qualidade: "Qualidade", administrativo: "Administrativo", auxiliar: "Auxiliar", analise: "Análise", assistencia: "Assistência", relacoes: "Relações", educacao: "Educação", seguranca: "Segurança", engenharia: "Engenharia", mecanico: "Mecânico", mecanica: "Mecânica", tecnologia: "Tecnologia", automacao: "Automação", importacao: "Importação", exportacao: "Exportação", distribuicao: "Distribuição" };
+const MIUDAS = ["de", "da", "do", "das", "dos", "e", "a", "o", "ao", "em", "para"];
+function formatarCargo(c) {
+  const t = String(c || "").trim().replace(/\s+/g, " "); if (!t) return "";
+  return t.split(" ").map((w0, i) => w0.split("/").map((w) => {
+    const b = w.toLowerCase(), sem = b.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,]/g, "");
+    if (/^(i|ii|iii|iv|v|vi)$/.test(sem)) return w.toUpperCase();
+    if (/^(jr|pl|sr)$/.test(sem)) return sem.charAt(0).toUpperCase() + sem.slice(1) + (w.endsWith(".") ? "." : "");
+    if (sem === "e-commerce") return "E-commerce";
+    if (ACENTOS[sem]) return ACENTOS[sem];
+    if (i > 0 && MIUDAS.includes(sem)) return b;
+    return b.split("-").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("-");
+  }).join("/")).join(" ");
+}
 let editando = null, tratPorId = {};
 let listaCarregada = false;
 
@@ -289,7 +304,7 @@ async function importarLista() {
       const dep = String(l[iP] || "").trim().replace(/^EXpedição/i, "Expedição").replace(/^Gest[ãa]o de Pessoas$/i, "Recursos Humanos");
       const bonito = nome.toLowerCase().split(" ").map((w) => ["de","da","do","dos","das"].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
       dados.push({ chave: norm(nome), nome: bonito, nome_exibicao: bonito.split(" ")[0], dia: nasc.dia, mes: nasc.mes, departamento: dep, admissao: adm });
-      const cg = iC >= 0 ? String(l[iC] || "").trim() : ""; if (cg) cargosPl.push({ chave: norm(nome), cargo: cg });
+      const cg = iC >= 0 ? String(l[iC] || "").trim() : ""; if (cg) cargosPl.push({ chave: norm(nome), cargo: formatarCargo(cg) });
       const sx = iS >= 0 ? norm(l[iS]).charAt(0) : ""; if (sx === "f" || sx === "m") trat.push({ chave: norm(nome), tratamento: sx === "f" ? "ela" : "ele" });
     }
     if (!dados.length) throw new Error("Nenhum colaborador lido.");
