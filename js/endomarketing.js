@@ -50,6 +50,7 @@ function deAcao(r) {
     temaDefinir: !!d.temaDefinir,
     tema: d.tema || "",
     descricao: d.descricao || "",
+    significado: d.significado || "",
     link: d.link || "",
     fornecedor: d.fornecedor || "",
     obs: d.observacoes || "",
@@ -103,6 +104,12 @@ async function carregar(primeira) {
   // Os DQS sem tema (cadastrados aqui) não entram; os DQS de tema vêm do sistema da CIPA, logo abaixo
   acoes = (ea.data || []).map(deAcao).filter((x) => !/^di[áa]logo de seguran/i.test(x.nome) && !/^dqs\b/i.test(x.nome));
   itensCipa = [];
+  // Significado do tema: vem do DQS da CIPA na mesma data, quando a ação ainda não tem o seu
+  acoes.forEach((a) => {
+    if (a.significado || a.categoria !== "Campanha") return;
+    const q = (dq.data || []).find((d) => d.data_prevista === a.data && d.significado);
+    if (q) a.significado = q.significado;
+  });
   // DQS de tema: só os que caem no dia de uma campanha de endomarketing (vêm do sistema da CIPA, sempre atualizados)
   const diasCampanha = new Set(acoes.filter((a) => a.categoria === "Campanha").map((a) => a.data));
   const titulo = (t) => String(t || "").toLowerCase().replace(/(^|\s)([a-zà-ú])/g, (m, a, b) => a + (["e", "de", "do", "da"].includes(m.trim()) ? b : b.toUpperCase()));
@@ -303,7 +310,8 @@ function abrirFicha(id, copiaDe) {
   const modal = abrirModalHtml(
     copiaDe ? "Duplicar ação (confira a data)" : novo ? "Nova ação de endomarketing" : escHtml(r.nome),
     `<div class="form-grid">
-      ${campo("e-nome", "Ação *", r.nome)}
+      ${campo("e-nome", "Ação *", r.nome, { longo: true, linhas: 2, cheio: false })}
+      ${campo("e-sig", "Significado", r.significado, { longo: true, linhas: 2, cheio: false })}
       ${campo("e-data", "Quando", r.data, { tipo: "date", cheio: false })}
       ${selecao("e-status", "Situação", STATUS, r.status)}
       <div class="field"><label>Quem executa</label>${acesso.editor ? `<input type="text" id="e-resp" value="${escHtml(r.responsavel)}" list="lista-exec" /><datalist id="lista-exec">${EXECUTORES.map((x) => `<option value="${escHtml(x)}">`).join("")}</datalist>` : `<div class="campo-leitura">${escHtml(r.responsavel)}</div>`}</div>
@@ -341,6 +349,7 @@ function abrirFicha(id, copiaDe) {
       responsavel: ler(modal, "e-resp"),
       tema: ler(modal, "e-tema") || null,
       descricao: ler(modal, "e-desc") || null,
+      significado: ler(modal, "e-sig") || null,
       fornecedor: ler(modal, "e-forn") || null,
       link: ler(modal, "e-link") || null,
       observacoes: ler(modal, "e-obs") || null,
