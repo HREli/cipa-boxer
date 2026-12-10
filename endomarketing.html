@@ -46,6 +46,17 @@
   .btn-ic:hover { background:#f3f4f6; }
   .crono-final .crono-legal { margin-top:3px; font-size:.78rem; color:#b91c1c; }
   .indicator-card.obrig .value { color:#b91c1c; }
+  /* Identidade do Endomarketing: roxo como cor de destaque (a CIPA usa amarelo e vermelho) */
+  :root { --endo: #6d28d9; --endo-2: #7c3aed; }
+  .topbar h1, .topbar-titulo h1 { color:#fff !important; }
+  .topbar { border-bottom:4px solid var(--endo) !important; }
+  .topbar::after { background:linear-gradient(90deg, transparent, var(--endo-2), var(--endo), transparent) !important; }
+  .btn-primary { background:linear-gradient(135deg, var(--endo-2), var(--endo)) !important; box-shadow:0 6px 18px rgba(109,40,217,.3) !important; }
+  .btn-primary:hover { box-shadow:0 8px 22px rgba(109,40,217,.42) !important; }
+  .tab-btn.active { background:linear-gradient(135deg, var(--endo-2), var(--endo)) !important; color:#fff !important; }
+  .indicator-card.clicavel.aberto, .indicator-card.aberto { border-color:var(--endo) !important; outline:2px solid var(--endo) !important; box-shadow:0 0 0 2px rgba(109,40,217,.15) !important; }
+  .crono-final thead th { border-bottom-color:var(--endo) !important; }
+  .crono-final tr.crono-1a td { border-top-color:var(--endo) !important; }
   .obrig-s { color:#b91c1c; font-weight:700; font-size:.8rem; margin-left:6px; }
   .obrig-n { color:#6b7280; font-size:.8rem; margin-left:6px; }
   .crono-final .crono-def { color:#6b7280; }
@@ -53,7 +64,6 @@
   .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; margin: 6px 0 12px; }
   .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
   .tab-link{text-decoration:none;display:inline-block}
-  .indicator-card.aberto { outline: 2px solid var(--brand-red); }
 </style>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#272626" />
@@ -109,6 +119,6 @@
 <script src="js/supabaseClient.js?v=2026110202"></script>
 <script src="js/cipa-comum.js?v=2026120930"></script>
 <script src="js/acesso.js?v=2026112601"></script>
-<script src="js/endomarketing.js?v=2026121018"></script>
+<script src="js/endomarketing.js?v=2026121019"></script>
 </body>
 </html>
