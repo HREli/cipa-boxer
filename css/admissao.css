@@ -18,9 +18,9 @@
 .bv .id .n{font-size:54px;font-weight:900;color:#00083b;line-height:1.05}
 .bv .id .c{font-size:29px;font-weight:700;color:#1d327b;margin-top:8px}
 .bv .id .a{font-size:24px;color:#555;margin-top:6px}
-.bv .card{top:602px;left:48px;right:48px;height:372px;background:#eef5fd;border-radius:44px;font-size:23px;line-height:1.4;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px 40px}
+.bv .card{top:602px;left:48px;right:48px;height:372px;background:#eef5fd;border-radius:44px;font-size:23px;line-height:1.4;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px 40px 60px}
 .bv .card p{margin:0}.bv .card b{color:#1d327b}.bv .card .in{font-size:25px}
 .bv .card .fim{font-weight:800;color:#1d327b;font-size:28px;margin-top:4px}
-.bv .card .as{font-weight:700;font-size:22px;color:#1d327b;margin-top:2px}
+.bv .card .as{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-weight:700;font-size:22px;color:#1d327b}
 .bv .card .as i{display:inline-block;width:40px;height:5px;background:#e30613;border-radius:3px;margin-right:12px;vertical-align:middle}
 @media (max-width:700px){.adm-tabela{font-size:.8rem}}

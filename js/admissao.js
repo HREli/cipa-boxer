@@ -7,13 +7,9 @@ const dataBR = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\
 const isoHoje = (dias) => { const d = new Date(); d.setDate(d.getDate() - (dias || 0)); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 // Texto do cartão: troque aqui para mudar a mensagem.
-// Textos do cartão (ela = feminino, ele = masculino). Troque aqui para mudar a mensagem.
-const TEXTO = {
-  ela: ["Contamos com todos para recebê-la com carinho e contribuir para que sua integração seja uma experiência positiva.", "Desejamos muito sucesso nessa nova etapa, repleta de aprendizados, conquistas e boas experiências!"],
-  ele: ["Contamos com todos para recebê-lo com carinho e contribuir para que sua integração seja uma experiência positiva.", "Desejamos muito sucesso nessa nova etapa, repleta de aprendizados, conquistas e boas experiências!"],
-};
-const FINAL = { ela: "Seja muito bem-vinda ao time Boxer! 💙", ele: "Seja muito bem-vindo ao time Boxer! 💙" };
-const ASSINA = "RH | Gestão de Pessoas";
+// Texto do cartão: troque aqui para mudar a mensagem (tr = "ela" ou "ele").
+const FINAL = { ela: "Seja muito bem-vinda à Boxer! 💙", ele: "Seja muito bem-vindo à Boxer! 💙" };
+const ASSINA = "Recursos Humanos";
 
 let lista = [], fotos = {}, cargos = {}, gestores = {}, trats = {}, editando = null, selecionada = null;
 
@@ -66,17 +62,18 @@ function htmlBoasVindas(p) {
   const nome = p.nome_exibicao || p.nome, cargo = cargos[p.id] || "", gestor = gestores[p.id] || "", area = areaDe(p), tr = trats[p.id] === "ela" ? "ela" : "ele";
   const im = fotos[p.id] ? `<img src="${fotos[p.id]}" alt="">` : `<span>${esc(iniciais(nome))}</span>`;
   const b = (t) => `<b>${esc(t)}</b>`;
-  let intro = `Hoje damos as boas-vindas a ${b(nome)}, que passa a integrar nosso time`;
-  if (area) intro += p.vinculo === "Terceirizado" ? `, pela ${b(p.empresa || "empresa parceira")}` : ` de ${b(area)}`;
-  if (cargo) intro += `, atuando como ${b(cargo)}`;
-  if (gestor) intro += `, sob a gestão de ${b(gestor)}`;
-  intro += ".";
+  const primeiro = String(nome).trim().split(/\s+/)[0];
+  let corpo = `É com alegria que recebemos ${b(nome)}, que passa a integrar nosso time`;
+  if (area) corpo += p.vinculo === "Terceirizado" ? `, pela ${b(p.empresa || "empresa parceira")}` : ` de ${b(area)}`;
+  if (cargo) corpo += ` como ${b(cargo)}`;
+  if (gestor) corpo += `, sob a gestão de ${b(gestor)}`;
+  corpo += ".";
   return `<div class="bv">
     <svg class="fundo" width="1080" height="1080" viewBox="0 0 1080 1080"><path d="M0 0H1080V300C860 400 640 330 460 370C300 405 140 420 0 360Z" fill="#1d327b"/><circle cx="60" cy="40" r="150" fill="#25bbee" opacity=".18"/><path d="M0 1080V1030C220 990 420 1070 640 1030C820 1000 960 1010 1080 1040V1080Z" fill="#1d327b"/><path d="M0 1080V1060C300 1030 600 1075 1080 1050V1080Z" fill="#25bbee"/></svg>
     <img class="lg" src="assets/aniv/logo-branco-crop.svg" alt="Boxer">
     <h1>Boas-<br><span>vindas!</span></h1><div class="f">${im}</div>
     <div class="id"><div class="n">${esc(nome)}</div>${cargo ? `<div class="c">${esc(cargo)}</div>` : ""}<div class="a">${esc(area)}</div></div>
-    <div class="card"><p class="in">${intro}</p>${TEXTO[tr].map((t) => `<p>${esc(t)}</p>`).join("")}<p class="fim">${esc(FINAL[tr])}</p><div class="as"><i></i>${esc(ASSINA)}</div></div></div>`;
+    <div class="card"><p class="in">Hoje damos as boas-vindas a ${b(nome)}!</p><p>${corpo}</p><p>${esc(primeiro)}, desejamos que essa nova jornada seja repleta de aprendizado, crescimento e grandes conquistas. Conte conosco para apoiar você nessa trajetória!</p><p class="fim">${esc(FINAL[tr])}</p><div class="as">${esc(ASSINA)}</div></div></div>`;
 }
 function mostrarCartao(p) {
   if (!trats[p.id]) { aviso("Defina o <b>Tratamento</b> (Ele / Ela) de " + esc(p.nome_exibicao || p.nome) + " em Editar antes de gerar o cartão. Ele é preenchido sozinho na importação da planilha quando a coluna M/F existe.", "erro"); return; }
