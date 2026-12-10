@@ -169,7 +169,7 @@ function render() {
   $("resumo-endo").querySelectorAll(".kpi").forEach((c) =>
     c.addEventListener("click", () => {
       const f = c.dataset.f;
-      if (f === "custo") return;
+      if (f === "custo") { const b = document.querySelector('.tab-btn[data-tab="custo"]'); if (b) b.click(); return; }
       if (f === "semcusto") { filtroCard = filtroCard === "semcusto" ? "" : "semcusto"; $("filtro-status").value = "todas"; }
       else { filtroCard = ""; $("filtro-status").value = $("filtro-status").value === f ? "todas" : f; }
       render();
@@ -246,15 +246,10 @@ function renderCusto() {
   const l = listaFiltrada(true).filter((x) => x.origem === "endo" && x.status !== "Cancelado");
   const soma = (arr, f) => arr.reduce((s, x) => s + (f(x) || 0), 0);
   const real = soma(l, (x) => x.custoReal), prev = soma(l, (x) => x.custo);
-  $("resumo-custo").innerHTML =
-    `<div class="indicator-card total"><div class="value" style="font-size:2rem;font-weight:800;">${moeda(real)}</div><div class="label">Custo real</div></div>` +
-    `<div class="indicator-card total"><div class="value prev" style="font-size:1.2rem;">${moeda(prev)}</div><div class="label">Custo previsto</div></div>` +
-    `<div class="indicator-card total"><div class="value">${l.filter((x) => x.custo == null && x.custoPendente).length}</div><div class="label">Custo a definir</div></div>`;
+  $("resumo-custo").innerHTML = "";
   const realizadas = (arr) => arr.filter((x) => x.status === "Realizado");
   const sobraDe = (arr) => soma(realizadas(arr), (x) => x.custo) - soma(realizadas(arr), (x) => x.custoReal);
   const sobraHtml = (v) => (v === 0 ? '<span class="text-muted">-</span>' : `<span style="color:${v < 0 ? "#b91c1c" : "#15803d"};font-weight:700;">${v > 0 ? "+" : ""}${moeda(v)}</span>`);
-  $("resumo-custo").innerHTML +=
-    `<div class="indicator-card total"><div class="value">${sobraHtml(sobraDe(l))}</div><div class="label">Sobra para remanejar (ações já realizadas)</div></div>`;
   const meses = NOMES_MES.map((n, i) => ({ n, m: i + 1, arr: l.filter((x) => x.mes === i + 1) })).filter((m) => m.arr.length);
   if (l.some((x) => !x.mes)) meses.push({ n: "Sem data", m: 0, arr: l.filter((x) => !x.mes) });
   $("tabela-custo-mes").innerHTML = meses.map((m) => {
@@ -262,7 +257,7 @@ function renderCusto() {
     const cab = `<tr class="custo-mes" data-m="${m.m}" style="cursor:pointer;"><td><b>${aberto ? "▾" : "▸"} ${m.n}</b></td><td class="num"><span class="real">${moeda(soma(m.arr, (x) => x.custoReal))}</span></td><td class="num"><span class="prev">${moeda(soma(m.arr, (x) => x.custo))}</span></td><td class="num">${sobraHtml(sobraDe(m.arr))}</td><td class="num">${m.arr.length}</td></tr>`;
     const det = aberto ? m.arr.map((x) => `<tr class="custo-acao" data-id="${escHtml(x.id)}" style="cursor:pointer;background:#f9fafb;"><td style="padding-left:28px;">${escHtml(x.nome)} <span class="crono-def">· ${statusExibido(x)}</span></td><td class="num">${x.custoReal != null ? moeda(x.custoReal) : "-"}</td><td class="num">${x.custo != null ? moeda(x.custo) : x.custoPendente ? "A definir" : "-"}</td><td class="num">${x.status === "Realizado" ? sobraHtml((x.custo || 0) - (x.custoReal || 0)) : ""}</td><td></td></tr>`).join("") : "";
     return cab + det;
-  }).join("");
+  }).join("") + `<tr style="border-top:3px solid #374151;"><td><b>Total</b></td><td class="num"><b class="real">${moeda(real)}</b></td><td class="num"><b class="prev">${moeda(prev)}</b></td><td class="num">${sobraHtml(sobraDe(l))}</td><td class="num"><b>${l.length}</b></td></tr>`;
   const tb = $("tabela-custo-mes");
   tb.querySelectorAll("tr.custo-mes").forEach((tr) => tr.addEventListener("click", () => { const m = Number(tr.dataset.m); mesCustoAberto = mesCustoAberto === m ? null : m; renderCusto(); }));
   tb.querySelectorAll("tr.custo-acao").forEach((tr) => tr.addEventListener("click", () => abrirFicha(tr.dataset.id)));
