@@ -14,7 +14,7 @@ let anoSel = new Date().getFullYear();
 let mesSel = new Date().getMonth() + 1;
 let pessoasMes = [];     // com foto
 let listaGeral = [];     // sem foto (admin)
-let editando = null;
+let editando = null, tratPorId = {};
 let listaCarregada = false;
 
 const $ = (id) => document.getElementById(id);
@@ -135,6 +135,8 @@ async function carregarLista() {
   renderGeral();
   const f = await supabaseClient.rpc("endo_aniv_fotos");
   if (!f.error) { fotosPorId = {}; (f.data || []).forEach((x) => { fotosPorId[x.id] = x.foto; }); renderGeral(); }
+  const t = await supabaseClient.rpc("endo_aniv_tratamentos");
+  if (!t.error) { tratPorId = {}; (t.data || []).forEach((x) => { tratPorId[x.id] = x.tratamento; }); renderGeral(); }
 }
 
 // ---------- Tela ----------
@@ -312,7 +314,7 @@ function renderGeral() {
     (!q || norm(p.nome + " " + (p.departamento || "") + " " + (p.empresa || "")).includes(q)) &&
     (!fm || p.mes === Number(fm)) && (!fd || p.dia === Number(fd)) && (!fv || p.vinculo === fv) &&
     (!a1 || (p.admissao && p.admissao >= a1)) && (!a2 || (p.admissao && p.admissao <= a2)));
-  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td><div style="display:flex;align-items:center;gap:10px">${avatar(p, 34)}<span>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</span></div></td><td>${esc(p.nome_exibicao)}</td><td>${p.vinculo === "Terceirizado" ? `Terceirizado${p.empresa ? " · " + esc(p.empresa) : ""}` : "Boxer"}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${dataBR(p.admissao) || "—"}</td><td>${esc(p.departamento || "")}</td><td style="white-space:nowrap"><button class="btn-ic btn-ed" data-editar="${p.id}" title="Editar dados">Editar</button> <button class="btn-ic ${p.ativo ? "btn-des" : ""}" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
+  $("tab-geral").innerHTML = l.map((p) => `<tr style="${p.ativo ? "" : "opacity:.5"}"><td><div style="display:flex;align-items:center;gap:10px">${avatar(p, 34)}<span>${esc(p.nome)}${p.ativo ? "" : " (inativo)"}</span></div></td><td>${esc(p.nome_exibicao)}</td><td>${tratPorId[p.id] === "ela" ? "F" : tratPorId[p.id] === "ele" ? "M" : "—"}</td><td>${p.vinculo === "Terceirizado" ? `Terceirizado${p.empresa ? " · " + esc(p.empresa) : ""}` : "Boxer"}</td><td>${pad(p.dia)}/${pad(p.mes)}</td><td>${dataBR(p.admissao) || "—"}</td><td>${esc(p.departamento || "")}</td><td style="white-space:nowrap"><button class="btn-ic btn-ed" data-editar="${p.id}" title="Editar dados">Editar</button> <button class="btn-ic ${p.ativo ? "btn-des" : ""}" data-ativar="${p.id}" data-para="${p.ativo ? 0 : 1}" title="${p.ativo ? "Desativar (saiu da empresa)" : "Reativar"}">${p.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
   const ativos = listaGeral.filter((p) => p.ativo), ult = ativos.map((p) => p.admissao).filter(Boolean).sort().pop();
   $("cont-geral").textContent = `${l.length} exibidos · ${ativos.length} ativos · ${ativos.filter((p) => !p.tem_foto).length} sem foto · última admissão na lista: ${ult ? dataBR(ult) : "ainda sem datas (importe a planilha)"}`;
 }
@@ -339,7 +341,7 @@ function iniciar() {
     if (be) {
       const p = listaGeral.find((x) => x.id === be.dataset.editar); if (!p) return;
       editando = p; $("ed-tit").textContent = "Editar colaborador";
-      $("ed-adm").value = p.admissao || ""; $("ed-vinc").value = p.vinculo || "Boxer"; $("ed-emp").value = p.empresa || ""; vincTela();
+      $("ed-trat").value = tratPorId[p.id] || ""; $("ed-adm").value = p.admissao || ""; $("ed-vinc").value = p.vinculo || "Boxer"; $("ed-emp").value = p.empresa || ""; vincTela();
       $("ed-nome").value = p.nome; $("ed-exib").value = p.nome_exibicao; $("ed-dia").value = p.dia; $("ed-mes").value = p.mes;
       $("ed-dep").value = p.departamento || ""; $("ed-rmfoto").checked = false;
       $("ed-rmfoto").parentElement.style.display = p.tem_foto ? "" : "none";
@@ -375,7 +377,7 @@ function iniciar() {
     if (!listaCarregada) await carregarLista();
     editando = null; $("ed-tit").textContent = "Novo colaborador";
     ["ed-nome", "ed-exib", "ed-dia", "ed-mes", "ed-dep", "ed-adm", "ed-emp"].forEach((id) => { $(id).value = ""; });
-    $("ed-vinc").value = "Boxer"; vincTela(); $("ed-rmfoto").checked = false; $("ed-rmfoto").parentElement.style.display = "none";
+    $("ed-vinc").value = "Boxer"; $("ed-trat").value = ""; vincTela(); $("ed-rmfoto").checked = false; $("ed-rmfoto").parentElement.style.display = "none";
     $("ed-foto").value = ""; $("ed-prev").innerHTML = `<span class="av" style="width:72px;height:72px;font-size:28px">+</span>`;
     $("dlg-editar").showModal();
   };
@@ -395,6 +397,7 @@ function iniciar() {
       $("dlg-editar").close();
       if (r.error) { aviso("Erro ao incluir: " + esc(r.error.message), "erro"); return; }
       const arq = $("ed-foto").files[0]; let msgF = "";
+      if ($("ed-trat").value) await supabaseClient.rpc("endo_aniv_tratamento_definir", { p_id: r.data, p_tratamento: $("ed-trat").value });
       if (arq) { try { aviso("Enviando a foto..."); await salvarFoto(r.data, arq); } catch (e) { msgF = " Mas a foto não foi enviada: " + esc(e.message); } }
       aviso("Colaborador incluído." + msgF, msgF ? "erro" : "ok"); await carregarLista(); await carregarMes(); return;
     }
@@ -402,6 +405,7 @@ function iniciar() {
     const arq = $("ed-foto").files[0]; const idEd = editando.id; $("dlg-editar").close();
     if (error) { aviso("Erro ao salvar: " + esc(error.message), "erro"); return; }
     let msgF = "";
+    await supabaseClient.rpc("endo_aniv_tratamento_definir", { p_id: idEd, p_tratamento: $("ed-trat").value });
     if (arq) { try { aviso("Enviando a foto..."); await salvarFoto(idEd, arq); } catch (e) { msgF = " Mas a foto não foi enviada: " + esc(e.message); } }
     aviso("Dados salvos." + msgF, msgF ? "erro" : "ok"); await carregarLista(); await carregarMes();
   };
