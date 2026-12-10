@@ -30,6 +30,7 @@ async function carregar() {
   const r = await supabaseClient.rpc("endo_aniv_lista_v2");
   if (r.error) { aviso("Não consegui carregar a lista: " + esc(r.error.message), "erro"); return; }
   lista = (r.data || []).filter((p) => p.ativo);
+  if (!$("a-dia").value) { const u = lista.map((p) => p.admissao).filter(Boolean).sort().pop(); if (u) $("a-dia").value = u; }
   render();
   const f = await supabaseClient.rpc("endo_aniv_fotos");
   if (!f.error) { fotos = {}; (f.data || []).forEach((x) => { fotos[x.id] = x.foto; }); }
@@ -75,31 +76,60 @@ function htmlBoasVindas(p) {
     <div class="id"><div class="n">${esc(nome)}</div>${cargo ? `<div class="c">${esc(cargo)}</div>` : ""}<div class="a">${esc(area)}</div></div>
     <div class="card"><p class="in">Hoje damos as boas-vindas a ${b(nome)}!</p><p>${corpo}</p><p>${esc(primeiro)}, desejamos que essa nova jornada seja repleta de aprendizado, crescimento e grandes conquistas. Conte conosco para apoiar você nessa trajetória!</p><p class="fim">${esc(FINAL[tr])}</p><div class="as">${esc(ASSINA)}</div></div></div>`;
 }
-function mostrarCartao(p) {
-  if (!trats[p.id]) { aviso("Defina o <b>Tratamento</b> (Ele / Ela) de " + esc(p.nome_exibicao || p.nome) + " em Editar antes de gerar o cartão. Ele é preenchido sozinho na importação da planilha quando a coluna M/F existe.", "erro"); return; }
-  selecionada = p;
-  const area = $("a-preview");
-  area.innerHTML = `<div class="escala-wrap"><div class="escala">${htmlBoasVindas(p)}</div></div>`;
-  const wrap = area.firstChild, e = wrap.firstChild, disp = Math.min(area.clientWidth - 4, 560), s = Math.min(1, disp / 1080);
-  e.style.transform = `scale(${s})`; e.style.transformOrigin = "top left";
-  wrap.style.width = Math.round(1080 * s) + "px"; wrap.style.height = Math.round(1080 * s) + "px";
+// Cartão para 2 a 4 pessoas admitidas no mesmo dia
+function htmlBoasVindasVarios(ps) {
+  const n = ps.length, w = 984 / n, sz = { 2: 240, 3: 210, 4: 180 }[n], fn = { 2: 34, 3: 30, 4: 26 }[n];
+  const todasEla = ps.every((p) => trats[p.id] === "ela");
+  const nomes = ps.map((p) => p.nome_exibicao || p.nome), b = (t) => `<b>${esc(t)}</b>`;
+  const lista = nomes.length > 1 ? nomes.slice(0, -1).map(b).join(", ") + " e " + b(nomes[nomes.length - 1]) : b(nomes[0]);
+  const tiles = ps.map((p, k) => {
+    const nm = nomes[k], im = fotos[p.id] ? `<img src="${fotos[p.id]}" alt="">` : `<span>${esc(iniciais(nm))}</span>`;
+    return `<div class="t" style="left:${48 + w * k}px;width:${w}px"><div class="f" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz / 3)}px">${im}</div><div class="n" style="font-size:${fn}px">${esc(nm)}</div>${cargos[p.id] ? `<div class="c">${esc(cargos[p.id])}</div>` : ""}<div class="a">${esc(areaDe(p))}</div></div>`;
+  }).join("");
+  return `<div class="bv bvm">
+    <svg class="fundo" width="1080" height="1080" viewBox="0 0 1080 1080"><path d="M0 0H1080V290C860 370 640 310 460 340C300 370 140 385 0 335Z" fill="#1d327b"/><circle cx="60" cy="30" r="140" fill="#25bbee" opacity=".18"/><path d="M0 1080V1030C220 990 420 1070 640 1030C820 1000 960 1010 1080 1040V1080Z" fill="#1d327b"/><path d="M0 1080V1060C300 1030 600 1075 1080 1050V1080Z" fill="#25bbee"/></svg>
+    <img class="lg" src="assets/aniv/logo-branco-crop.svg" alt="Boxer"><h1>Boas-<br><span>vindas!</span></h1>${tiles}
+    <div class="card"><p class="in">Hoje damos as boas-vindas a ${lista}!</p><p>É com alegria que recebemos ${todasEla ? "as nossas novas integrantes" : "os nossos novos integrantes"}, que passam a fazer parte do time Boxer.</p><p>Desejamos que essa nova jornada seja repleta de aprendizado, crescimento e grandes conquistas. Conte conosco para apoiar vocês nessa trajetória!</p><p class="fim">${todasEla ? "Sejam muito bem-vindas à Boxer! 💙" : "Sejam muito bem-vindos à Boxer! 💙"}</p><div class="as">${esc(ASSINA)}</div></div></div>`;
+}
+// Divide o grupo do dia em cartões de até 4 pessoas
+function dividir(ps) { const q = Math.ceil(ps.length / 4), base = Math.floor(ps.length / q); let extra = ps.length % q, ini = 0; const r = []; for (let k = 0; k < q; k++) { const t = base + (extra-- > 0 ? 1 : 0); r.push(ps.slice(ini, ini + t)); ini += t; } return r; }
+function htmlGrupo(g) { return g.length === 1 ? htmlBoasVindas(g[0]) : htmlBoasVindasVarios(g); }
+
+let cartoes = []; // [{html, arquivo}]
+function mostrarGrupo(ps) {
+  const sem = ps.filter((p) => !trats[p.id]);
+  if (sem.length) { aviso("Defina o <b>Tratamento</b> (Ele / Ela) de " + sem.map((p) => esc(p.nome_exibicao || p.nome)).join(", ") + " em Editar antes de gerar o cartão. Ele é preenchido sozinho na importação da planilha quando a coluna M/F existe.", "erro"); return; }
+  const grupos = dividir(ps);
+  cartoes = grupos.map((g, k) => ({ html: htmlGrupo(g), arquivo: `Boas-vindas ${g.map((p) => p.nome_exibicao || p.nome).join(" e ")}${grupos.length > 1 ? " (" + (k + 1) + ")" : ""}.png` }));
+  const area = $("a-preview"); area.innerHTML = cartoes.map((c) => `<div class="escala-wrap" style="margin-bottom:16px"><div class="escala">${c.html}</div></div>`).join("");
+  const disp = Math.min(area.clientWidth - 4, 560), sc = Math.min(1, disp / 1080);
+  area.querySelectorAll(".escala-wrap").forEach((wrap) => { const e = wrap.firstChild; e.style.transform = `scale(${sc})`; e.style.transformOrigin = "top left"; wrap.style.width = Math.round(1080 * sc) + "px"; wrap.style.height = Math.round(1080 * sc) + "px"; });
   $("a-acoes").style.display = "";
-  if (!cargos[p.id] || !gestores[p.id]) aviso("Faltam cargo ou gestor? Clique em Editar para preencher; o cartão sai sem o trecho que estiver vazio.", "");
+  const faltam = ps.filter((p) => !cargos[p.id]).length + (ps.length === 1 && !gestores[ps[0].id] ? 1 : 0);
+  aviso(faltam ? "Faltam cargo ou gestor? Clique em Editar para preencher; o cartão sai sem o trecho que estiver vazio." : "");
+}
+function mostrarCartao(p) { mostrarGrupo([p]); }
+function mostrarDia() {
+  const d = $("a-dia").value; if (!d) return;
+  const ps = lista.filter((p) => p.admissao === d);
+  if (!ps.length) { aviso("Ninguém com admissão em " + dataBR(d) + ".", ""); $("a-preview").innerHTML = ""; $("a-acoes").style.display = "none"; cartoes = []; return; }
+  mostrarGrupo(ps);
 }
 async function baixar() {
-  if (!selecionada) return;
-  const host = document.createElement("div");
-  host.style.cssText = "position:fixed;left:-3000px;top:0";
-  host.innerHTML = htmlBoasVindas(selecionada);
-  document.body.appendChild(host);
+  if (!cartoes.length) return;
   try {
     if (!window.html2canvas) throw new Error("A biblioteca de imagem não carregou. Verifique a internet.");
     await document.fonts.ready;
-    const c = await window.html2canvas(host.firstElementChild, { width: 1080, height: 1080, scale: 1, backgroundColor: "#ffffff", useCORS: true });
-    const a = document.createElement("a");
-    a.href = c.toDataURL("image/png"); a.download = `Boas-vindas ${selecionada.nome_exibicao || selecionada.nome}.png`; a.click();
+    for (const c of cartoes) {
+      const host = document.createElement("div");
+      host.style.cssText = "position:fixed;left:-3000px;top:0"; host.innerHTML = c.html; document.body.appendChild(host);
+      try {
+        const cv = await window.html2canvas(host.firstElementChild, { width: 1080, height: 1080, scale: 1, backgroundColor: "#ffffff", useCORS: true });
+        const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = c.arquivo; a.click();
+      } finally { host.remove(); }
+      await new Promise((r) => setTimeout(r, 400));
+    }
   } catch (e) { aviso("Não consegui gerar a imagem: " + esc(e.message), "erro"); }
-  host.remove();
 }
 
 // ---------- Foto ----------
@@ -126,6 +156,7 @@ function iniciar() {
   $("a-60").onclick = () => { $("a-de").value = isoHoje(60); $("a-ate").value = isoHoje(0); render(); };
   $("a-todos").onclick = () => { $("a-de").value = ""; $("a-ate").value = ""; render(); };
   $("a-baixar").onclick = baixar;
+  $("a-dia").onchange = mostrarDia; $("a-ver").onclick = mostrarDia;
   $("a-cancelar").onclick = () => $("a-dlg").close();
   document.addEventListener("click", (ev) => {
     const bc = ev.target.closest("[data-cartao]"), be = ev.target.closest("[data-editar]");

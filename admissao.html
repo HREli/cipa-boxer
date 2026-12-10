@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="css/style.css?v=2026120926" />
 <link rel="stylesheet" href="css/cipa.css?v=2026110201" />
 <link rel="stylesheet" href="css/aniversarios.css?v=2026121101" />
-<link rel="stylesheet" href="css/admissao.css?v=2026121203" />
+<link rel="stylesheet" href="css/admissao.css?v=2026121206" />
 <style>
   :root { --endo: #6d28d9; --endo-2: #7c3aed; }
   .topbar h1, .topbar-titulo h1 { color:#fff !important; }
@@ -61,8 +61,13 @@
 
   <div class="panel"><div class="table-wrap"><table class="aniv-tabela adm-tabela"><thead><tr><th>Nome</th><th>Cargo</th><th>Área</th><th>Admissão</th><th></th></tr></thead><tbody id="a-tab"></tbody></table></div></div>
 
-  <h2 class="sec">Cartão de boas-vindas</h2>
-  <div class="adm-preview" id="a-preview"><p class="small text-muted">Escolha uma pessoa na lista e clique em <b>Cartão de boas-vindas</b>.</p></div>
+  <h2 class="sec">Gerar peças</h2>
+  <div class="adm-barra">
+    <div class="field"><label>Dia da admissão</label><input type="date" id="a-dia" /></div>
+    <button class="btn btn-primary" id="a-ver" type="button">👁️ Ver cartão</button>
+  </div>
+  <p class="small text-muted" style="margin:-4px 0 8px;">O cartão é montado com todas as pessoas admitidas no dia: 1 pessoa usa o cartão individual; de 2 a 4 usa o cartão com várias fotos; acima de 4 divide em mais de uma imagem. Para um cartão individual de qualquer pessoa, use o botão na lista.</p>
+  <div class="adm-preview" id="a-preview"><p class="small text-muted">Escolha o dia e clique em <b>Ver cartão</b>, ou use o botão na linha de uma pessoa.</p></div>
   <div class="aniv-barra" id="a-acoes" style="display:none;"><button class="btn btn-primary" id="a-baixar" type="button">⬇️ Baixar imagem (WhatsApp)</button></div>
 </div>
 
@@ -83,6 +88,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script src="js/supabaseClient.js?v=2026110202"></script>
-<script src="js/admissao.js?v=2026121203"></script>
+<script src="js/admissao.js?v=2026121206"></script>
 </body>
 </html>

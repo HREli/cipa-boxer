@@ -23,4 +23,14 @@
 .bv .card .fim{font-weight:800;color:#1d327b;font-size:28px;margin-top:4px}
 .bv .card .as{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-weight:700;font-size:22px;color:#1d327b}
 .bv .card .as i{display:inline-block;width:40px;height:5px;background:#e30613;border-radius:3px;margin-right:12px;vertical-align:middle}
+/* Várias pessoas */
+.bvm h1{top:40px;font-size:76px}
+.bvm .lg{top:40px;height:76px}
+.bvm .t{top:215px;text-align:center}
+.bvm .f{position:relative;margin:0 auto;top:auto;right:auto;left:auto;border-width:10px;box-shadow:0 12px 28px rgba(0,8,59,.25)}
+.bvm .n{position:static;font-weight:900;margin-top:16px;line-height:1.1;font-size:30px}
+.bvm .c{position:static;font-size:22px;font-weight:700;color:#1d327b;margin-top:6px}
+.bvm .a{position:static;font-size:20px;color:#555;margin-top:2px}
+.bvm .card{top:585px;height:405px;font-size:23px;gap:10px;padding:20px 40px 56px}
+.bvm .card .as{bottom:18px}
 @media (max-width:700px){.adm-tabela{font-size:.8rem}}
