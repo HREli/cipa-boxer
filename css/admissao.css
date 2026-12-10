@@ -1,0 +1,26 @@
+.adm-barra{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:10px 0 14px}
+.adm-tabela td,.adm-tabela th{font-size:.88rem;vertical-align:middle}
+.adm-tabela th:nth-child(3),.adm-tabela td:nth-child(3),.adm-tabela th:nth-child(4),.adm-tabela td:nth-child(4){text-align:center}
+.adm-nome{display:flex;align-items:center;gap:10px}
+.adm-preview{margin:14px 0}
+.escala-wrap{overflow:hidden;border:1px solid #d9dde3;border-radius:10px;box-shadow:0 6px 24px rgba(0,8,59,.12);background:#fff;display:inline-block}
+/* Cartão de boas-vindas (1080x1080) — sem clip-path, para sair certo no PNG */
+.bv{position:relative;overflow:hidden;width:1080px;height:1080px;background:#fff;color:#00083b;font-family:Inter,sans-serif}
+.bv,.bv *{box-sizing:border-box}
+.bv>*{position:absolute}
+.bv .fundo{left:0;top:0}
+.bv .lg{top:46px;left:64px;height:84px}
+.bv h1{top:60px;right:64px;margin:0;font-size:96px;font-weight:900;line-height:.95;color:#fff;text-align:right}
+.bv h1 span{color:#25bbee}
+.bv .f{top:240px;left:70px;width:300px;height:300px;border-radius:50%;overflow:hidden;border:12px solid #fff;background:#eef3fb;box-shadow:0 16px 36px rgba(0,8,59,.28);display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:800;color:#1d327b}
+.bv .f img{width:100%;height:100%;object-fit:cover}
+.bv .id{top:392px;left:410px;right:64px}
+.bv .id .n{font-size:54px;font-weight:900;color:#00083b;line-height:1.05}
+.bv .id .c{font-size:29px;font-weight:700;color:#1d327b;margin-top:8px}
+.bv .id .a{font-size:24px;color:#555;margin-top:6px}
+.bv .card{top:602px;left:48px;right:48px;height:372px;background:#eef5fd;border-radius:44px;font-size:23px;line-height:1.4;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px 40px}
+.bv .card p{margin:0}.bv .card b{color:#1d327b}.bv .card .in{font-size:25px}
+.bv .card .fim{font-weight:800;color:#1d327b;font-size:28px;margin-top:4px}
+.bv .card .as{font-weight:700;font-size:22px;color:#1d327b;margin-top:2px}
+.bv .card .as i{display:inline-block;width:40px;height:5px;background:#e30613;border-radius:3px;margin-right:12px;vertical-align:middle}
+@media (max-width:700px){.adm-tabela{font-size:.8rem}}

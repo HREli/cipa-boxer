@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admissão — Endomarketing Boxer</title>
+<link rel="icon" type="image/svg+xml" href="https://yybkkmjplzxxwsepkuuf.supabase.co/storage/v1/object/public/fotos/marca/favicon-boxer.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css?v=2026120926" />
+<link rel="stylesheet" href="css/cipa.css?v=2026110201" />
+<link rel="stylesheet" href="css/aniversarios.css?v=2026121101" />
+<link rel="stylesheet" href="css/admissao.css?v=2026121203" />
+<style>
+  :root { --endo: #6d28d9; --endo-2: #7c3aed; }
+  .topbar h1, .topbar-titulo h1 { color:#fff !important; }
+  .topbar { border-bottom:4px solid var(--endo) !important; }
+  .topbar::after { background:linear-gradient(90deg, transparent, var(--endo-2), var(--endo), transparent) !important; }
+  .btn-primary { background:linear-gradient(135deg, var(--endo-2), var(--endo)) !important; box-shadow:0 6px 18px rgba(109,40,217,.3) !important; }
+  .tab-btn.active { background:linear-gradient(135deg, var(--endo-2), var(--endo)) !important; color:#fff !important; }
+  .tab-link{text-decoration:none;display:inline-block}
+  .btn-ic { background:none; border:1px solid #cfd4da; border-radius:6px; padding:3px 7px; cursor:pointer; font-size:.9rem; }
+  .btn-ic:hover { background:#f3f4f6; }
+  .btn-ed { color:#1d4ed8; border-color:#a9bff2; } .btn-ed:hover { background:#eaf0fe; }
+  #aviso-adm { position:sticky; top:8px; z-index:60; box-shadow:0 4px 14px rgba(0,0,0,.15); }
+  .av { border-radius:50%; object-fit:cover; background:#e5e7eb; display:inline-flex; align-items:center; justify-content:center; color:#6b7280; font-weight:700; flex:none; }
+  h2.sec{font-size:1.05rem;margin:18px 0 6px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a href="index.html" class="logo-link"><img src="https://yybkkmjplzxxwsepkuuf.supabase.co/storage/v1/object/public/fotos/marca/logo-boxer-branca.png" alt="Boxer Soldas" class="logo-boxer" /></a>
+  <div class="topbar-titulo"><h1>Endomarketing</h1></div>
+  <a href="index.html" class="back-link">← Menu Principal</a>
+</header>
+
+<div class="container container-largo">
+  <div id="config-warning" class="config-warning" style="display:none;"></div>
+
+  <div class="tabs">
+    <a class="tab-btn tab-link" href="endomarketing.html">📋 Cronograma geral</a>
+    <a class="tab-btn tab-link" href="aniversarios.html">🎂 Aniversariantes</a>
+    <button class="tab-btn active" type="button">👋 Admissão</button>
+    <a class="tab-btn tab-link" href="index.html">🛡️ CIPA</a>
+  </div>
+
+  <div id="aviso-adm" class="aviso-lgpd" style="display:none;"></div>
+
+  <h2 class="sec">Boas-vindas aos novos colaboradores</h2>
+  <p class="small text-muted" style="margin:0 0 6px;">Mostra quem entrou no período escolhido. Complete o <b>cargo</b> e a <b>foto</b> pelo botão Editar e gere o cartão de boas-vindas para o WhatsApp. Para incluir uma pessoa que ainda não está na lista, use <b>+ Novo colaborador</b> na aba <a href="aniversarios.html">Aniversariantes</a> (em "Ver todos"), ou importe a planilha de colaboradores.</p>
+
+  <div class="adm-barra">
+    <div class="field"><label>Admissão de</label><input type="date" id="a-de" /></div>
+    <div class="field"><label>até</label><input type="date" id="a-ate" /></div>
+    <div class="field" style="min-width:200px;"><label>Buscar</label><input type="text" id="a-busca" placeholder="Nome, cargo ou área" /></div>
+    <button class="btn" type="button" id="a-60">Últimos 60 dias</button>
+    <button class="btn" type="button" id="a-todos">Todos</button>
+    <div class="small text-muted" id="a-cont" style="padding-bottom:8px;"></div>
+  </div>
+
+  <div class="panel"><div class="table-wrap"><table class="aniv-tabela adm-tabela"><thead><tr><th>Nome</th><th>Cargo</th><th>Área</th><th>Admissão</th><th></th></tr></thead><tbody id="a-tab"></tbody></table></div></div>
+
+  <h2 class="sec">Cartão de boas-vindas</h2>
+  <div class="adm-preview" id="a-preview"><p class="small text-muted">Escolha uma pessoa na lista e clique em <b>Cartão de boas-vindas</b>.</p></div>
+  <div class="aniv-barra" id="a-acoes" style="display:none;"><button class="btn btn-primary" id="a-baixar" type="button">⬇️ Baixar imagem (WhatsApp)</button></div>
+</div>
+
+<dialog id="a-dlg" style="border:1px solid #cfd4da;border-radius:12px;padding:20px;max-width:440px;width:92%;">
+  <form method="dialog" id="a-form">
+    <h3 style="margin:0 0 12px;" id="a-dlg-tit">Editar</h3>
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:10px;"><div id="a-prev"></div><div style="flex:1;"><label style="display:block;font-weight:600;font-size:.85rem;margin-bottom:4px;">Foto</label><input type="file" id="a-foto" accept="image/*,.heic,.heif" /><div class="small text-muted" style="margin-top:4px;">A foto é recortada em quadrado. Escolha outra só para trocar.</div></div></div>
+    <div class="field"><label>Nome no cartão</label><input type="text" id="a-exib" required /></div>
+    <div class="field"><label>Cargo</label><input type="text" id="a-cargo" placeholder="Ex.: Analista de Marketing" /></div>
+    <div class="field"><label>Tratamento</label><select id="a-trat"><option value="">Escolher...</option><option value="ela">Ela</option><option value="ele">Ele</option></select></div>
+    <div class="field"><label>Gestor</label><input type="text" id="a-gestor" placeholder="Nome do gestor (opcional)" /></div>
+    <p class="small text-muted" style="margin:6px 0 12px;">O gestor é digitado aqui e não vem da planilha. Ao importar a planilha de novo, o cargo volta ao que está nela.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" type="button" id="a-cancelar">Cancelar</button><button class="btn btn-primary" type="submit" id="a-salvar">Salvar</button></div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<script src="js/supabaseClient.js?v=2026110202"></script>
+<script src="js/admissao.js?v=2026121203"></script>
+</body>
+</html>
